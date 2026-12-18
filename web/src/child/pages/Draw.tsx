@@ -28,6 +28,7 @@ const TOOLS: { tool: Tool; label: string; icon: string }[] = [
 ];
 
 const toolBtn = (on: boolean) => ({
+  flexShrink: 0,
   width: 48,
   height: 48,
   borderRadius: 24,
@@ -39,7 +40,7 @@ const toolBtn = (on: boolean) => ({
   border: `1px solid ${on ? color.note : color.glassBorder}`,
 });
 
-const Divider = () => <div style={{ width: 2, alignSelf: "stretch", margin: "8px 2px", background: color.divider }} />;
+const Divider = () => <div style={{ width: 2, alignSelf: "stretch", margin: "8px 2px", background: color.divider, flexShrink: 0 }} />;
 
 /** K-06 그리기. 손가락·펜·마우스(Pointer 이벤트)로 그린다. */
 export default function Draw() {
@@ -113,7 +114,7 @@ export default function Draw() {
       <div style={{ position: "absolute", inset: 0, padding: "22px 24px 24px", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
         <Header title="오늘 한 장" sub="2. 그리기" left={<IconButton label="그만 그리기" icon={iconClose} onClick={() => navigate("/shelf")} />} />
         <div role="toolbar" aria-label="그리기 도구" style={{ ...glass, width: W, height: 62, boxSizing: "border-box", borderRadius: 999, display: "flex", alignItems: "center", gap: 10, padding: "6px 8px 6px 10px", flexShrink: 0 }}>
-          <div style={{ display: "flex", gap: 6 }}>
+          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
             {TOOLS.map((t) => (
               <button key={t.tool} aria-label={t.label} aria-pressed={tool === t.tool} onClick={() => setTool(t.tool)} style={toolBtn(tool === t.tool)}>
                 <MaskIcon src={t.icon} color={tool === t.tool ? color.ink : color.cream} />
@@ -121,7 +122,7 @@ export default function Draw() {
             ))}
           </div>
           <Divider />
-          <div style={{ display: "flex", gap: 6 }}>
+          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
             {SIZES.map((s, i) => (
               <button key={s.label} aria-label={`${s.label} (${s.px})`} aria-pressed={sizeIdx === i} onClick={() => setSizeIdx(i)} style={toolBtn(sizeIdx === i)}>
                 <span style={{ width: s.dot, height: s.dot, borderRadius: s.dot / 2, background: sizeIdx === i ? color.ink : color.cream }} />
@@ -129,20 +130,20 @@ export default function Draw() {
             ))}
           </div>
           <Divider />
-          <div style={{ display: "flex", gap: 6, padding: "0 3px", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 6, padding: "0 3px", alignItems: "center", flexShrink: 0 }}>
             {COLORS.map((c, i) => (
               <button
                 key={c}
                 aria-label={`색 ${c}`}
                 aria-pressed={colorIdx === i}
                 onClick={() => setColorIdx(i)}
-                style={{ width: 36, height: 36, borderRadius: 18, padding: 0, cursor: "pointer", background: c, border: `2px solid ${color.note}`, boxShadow: colorIdx === i ? `0 0 0 3px ${color.yellow}` : "none" }}
+                style={{ flexShrink: 0, width: 36, height: 36, borderRadius: 18, padding: 0, cursor: "pointer", background: c, border: `2px solid ${color.note}`, boxShadow: colorIdx === i ? `0 0 0 3px ${color.yellow}` : "none" }}
               />
             ))}
           </div>
-          <div style={{ flex: 1, minWidth: 220 }} />
+          <div style={{ flex: 1, minWidth: 0 }} />
           <Divider />
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexShrink: 0 }}>
             <button aria-label="되돌리기" onClick={undo} disabled={count === 0} style={{ ...toolBtn(false), opacity: count === 0 ? 0.5 : 1 }}>
               <img src={iconUndo} alt="" width={24} height={24} />
             </button>
@@ -153,7 +154,7 @@ export default function Draw() {
               <Button
                 onClick={finish}
                 disabled={count === 0}
-                style={{ minWidth: 0, minHeight: 48, padding: "0 22px", fontSize: 17.6, display: "flex", alignItems: "center", gap: 8, opacity: count === 0 ? 0.5 : 1 }}
+                style={{ minWidth: 0, minHeight: 48, padding: "0 22px", fontSize: 17.6, display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap", flexShrink: 0, opacity: count === 0 ? 0.5 : 1 }}
               >
                 <img src={iconCheck} alt="" width={20} height={20} />
                 다 그렸어

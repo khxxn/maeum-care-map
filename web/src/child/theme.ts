@@ -40,4 +40,4 @@ export const theme = {
   screen: { width: 1440, height: 900 },
 } as const;
 
-export const screenBackground = `radial-gradient(ellipse 173px 72px at 50% 38%, ${theme.color.bgFrom} 0%, ${theme.color.bgMid} 55%, ${theme.color.bgTo} 100%)`;
+export const screenBackground = `radial-gradient(ellipse 1728px 720px at 50% 38%, ${theme.color.bgFrom} 0%, ${theme.color.bgMid} 55%, ${theme.color.bgTo} 100%)`;

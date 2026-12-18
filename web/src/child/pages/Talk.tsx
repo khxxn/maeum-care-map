@@ -66,7 +66,9 @@ export default function Talk() {
     void request([]);
   }, [image, navigate, request]);
 
-  useEffect(() => endRef.current?.scrollIntoView?.({ block: "end" }), [turns, status]);
+  useEffect(() => {
+    endRef.current?.scrollIntoView?.({ block: "end" });
+  }, [turns, status]);
 
   const onSpeech = useCallback(
     (text: string) => {
