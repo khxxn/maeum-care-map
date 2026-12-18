@@ -40,6 +40,7 @@ export default function Talk() {
   const [done, setDone] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [draft, setDraft] = useState("");
+  const [typing, setTyping] = useState(false); // "글자로 쓰기"로 연 입력 칸
   const endRef = useRef<HTMLDivElement>(null);
 
   const request = useCallback(
@@ -72,8 +73,9 @@ export default function Talk() {
 
   const onSpeech = useCallback(
     (text: string) => {
+      if (detectRisk(text)) return goHelp(navigate); // 말하는 도중에도 위험어는 즉시. 화면 상태를 건드리기 전에 빠져나온다
       setDraft(text);
-      if (detectRisk(text)) goHelp(navigate); // 말하는 도중에도 위험어는 즉시
+      setTyping(true); // 말로 인식된 글도 고칠 수 있게 입력 칸을 연다
     },
     [navigate],
   );
@@ -94,7 +96,7 @@ export default function Talk() {
   };
 
   const left = TOTAL - step;
-  const showEditor = !done && (!speech.supported || draft !== "");
+  const showEditor = !done && (!speech.supported || typing);
   const canAnswer = status === "ready" && !done;
 
   return (
@@ -155,6 +157,12 @@ export default function Talk() {
                   onChange={(e) => onSpeech(e.target.value)}
                   placeholder={speech.supported ? "" : "여기에 글자로 적어 줘."}
                   rows={2}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      submit(draft);
+                    }
+                  }}
                   style={{ flex: 1, background: theme.color.input, border: `1px solid ${theme.color.inputBorder}`, borderRadius: theme.radius.input, padding: "10px 14px", fontFamily: theme.font.regular, fontSize: theme.font.size.body, color: color.ink, resize: "none" }}
                 />
                 <Button onClick={() => submit(draft)} disabled={!canAnswer || draft.trim() === ""} style={{ minWidth: 0, minHeight: 48, padding: "0 24px", opacity: canAnswer && draft.trim() ? 1 : 0.5 }}>
@@ -173,6 +181,11 @@ export default function Talk() {
                 >
                   <img src={speech.listening ? iconStop : iconMic} alt="" width={speech.listening ? 32 : 40} height={speech.listening ? 32 : 40} />
                   {speech.listening && <span aria-hidden style={{ position: "absolute", inset: -13.5, borderRadius: "50%", border: `3.9px solid ${color.primary}`, opacity: 0.08 }} />}
+                </button>
+              )}
+              {speech.supported && !done && (
+                <button aria-expanded={typing} onClick={() => setTyping((t) => !t)} style={{ ...glassPill, minHeight: 48 }}>
+                  글자로 쓰기
                 </button>
               )}
               <span style={{ color: color.cream, fontSize: 18.4 }}>

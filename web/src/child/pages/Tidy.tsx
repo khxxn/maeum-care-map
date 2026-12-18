@@ -26,7 +26,7 @@ import PogeunArt from "../components/PogeunArt";
 import Stage from "../components/Stage";
 import { BOOKS } from "../mockDiaries";
 import { glassPill } from "../glass";
-import { session } from "../session";
+import { saveTidied, session } from "../session";
 import { BIN, CRUMPLE_PATHS, RUB_AT, TAP_MOVE_PX, inDropZone, levelFor, levelOfPath } from "../tidy";
 import { theme } from "../theme";
 
@@ -90,6 +90,12 @@ export default function Tidy() {
   const [thrown, setThrown] = useState(false);
   const ballRef = useRef<HTMLButtonElement>(null);
   const start = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (pathname === "/tidy/gone") saveTidied("thrown");
+    else if (pathname === "/tidy/kept") saveTidied("kept");
+    else if (pathname === "/tidy/later-done") saveTidied("later");
+  }, [pathname]);
 
   useEffect(() => {
     rub.current.dist = Math.max(rub.current.dist, RUB_AT[levelOfPath(pathname)]);

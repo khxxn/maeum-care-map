@@ -25,6 +25,18 @@ export const theme = {
     dashed: "#fffaf073",
     overlay: "#140c0880",
     divider: "#ffffff4d",
+    // 일기책 안쪽(K-03·K-22)
+    woodFrom: "#b27c50",
+    woodTo: "#9a5f34",
+    page: "#f6efe1",
+    pageTint: "#f7e7e3",
+    pageFar: "#f5eedf",
+    pageEdge: "#7c6a5d73",
+    imageBg: "#f3eee6",
+    stampKeep: "#4e8a6a",
+    stampThrow: "#d2685b",
+    bookBtn: "#24181066",
+    bookBtnTop: "#2418106b",
   },
   shadow: { glass: "0 6px 18px #24181038" },
   font: {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkCode } from "./auth";
-import { BOOKS, bookById } from "./mockDiaries";
-import { SCREENS } from "./routes";
+import { BOOKS, bookById, entriesFor, spreadsOf } from "./mockDiaries";
+import { ROUTES } from "./routes";
 import { fitWithin } from "./draw";
 import { isAutoHelp } from "./help";
 import { BIN, RUB_AT, inDropZone, levelFor, levelOfPath } from "./tidy";
@@ -18,19 +18,24 @@ describe("코드 로그인", () => {
 });
 
 describe("라우트", () => {
+  const ids: string[] = ROUTES.flatMap((r) => [...r.ids]);
   it("화면 id와 경로가 중복되지 않고 K-14는 없다", () => {
-    const ids = SCREENS.map((s) => s.id);
-    const paths = SCREENS.map((s) => s.path);
     expect(new Set(ids).size).toBe(ids.length);
+    const paths = ROUTES.map((r) => r.path);
     expect(new Set(paths).size).toBe(paths.length);
     expect(ids).not.toContain("K-14");
   });
-  it("전용 라우트가 있는 화면은 표에 없고, 도움 화면(K-16)은 어디서도 링크하지 않는다", () => {
-    const ids = SCREENS.map((s) => s.id);
-    for (const id of ["K-00", "K-01", "K-02", "K-06", "K-07", "K-09", "K-10", "K-15", "K-16", "K-18", "K-21"]) {
-      expect(ids).not.toContain(id);
-    }
-    expect(SCREENS.map((s) => s.path)).not.toContain("/help");
+  it("K-00~K-23(K-04·K-14 없음)과 상태 화면이 모두 라우트에 있다", () => {
+    const want = Array.from({ length: 24 }, (_, i) => `K-${String(i).padStart(2, "0")}`).filter((id) => id !== "K-14" && id !== "K-04");
+    for (const id of want) expect(ids).toContain(id);
+  });
+});
+
+describe("일기책 쪽 나누기(mock)", () => {
+  it("12월은 5장 → 펼침면 3개(K-22 둘 + K-03), 나머지 달은 1장 → 1개", () => {
+    expect(entriesFor(bookById("12")!)).toHaveLength(5);
+    expect(spreadsOf(entriesFor(bookById("12")!))).toHaveLength(3);
+    expect(spreadsOf(entriesFor(bookById("3")!))).toHaveLength(1);
   });
 });
 

@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { checkCode } from "../auth";
+import { hasSeenWelcome } from "../welcome";
 import Button from "../components/Button";
 import Card from "../components/Card";
 import PogeunBubble from "../components/PogeunBubble";
 import Screen from "../components/Screen";
 import { theme } from "../theme";
 
-// K-00 코드로 로그인. 성공하면 K-17(처음 안내)로.
+// K-00 코드로 로그인. 성공하면 K-17(처음 안내)로. 이미 본 기기면 바로 책장(K-01)으로.
 export default function Login() {
   const [code, setCode] = useState("");
   const [wrong, setWrong] = useState(false);
@@ -15,7 +16,7 @@ export default function Login() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (await checkCode(code)) navigate("/welcome");
+    if (await checkCode(code)) navigate(hasSeenWelcome() ? "/shelf" : "/welcome");
     else setWrong(true);
   }
 

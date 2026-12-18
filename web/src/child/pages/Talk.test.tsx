@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { render } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { fireEvent, render } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { saveDrawing } from "../session";
+import Help from "./Help";
 import Talk from "./Talk";
 
 vi.mock("../../shared/api", () => ({
@@ -20,5 +21,25 @@ describe("포근이 이야기 화면", () => {
     );
     await findByText("그림에 뭘 그렸는지 말해 줄래?");
     expect(() => unmount()).not.toThrow();
+  });
+
+  it("위험어를 입력하면 도움 화면(K-16)으로 가고, 그리기 화면으로 되돌려지지 않는다", async () => {
+    Element.prototype.scrollIntoView = vi.fn() as unknown as Element["scrollIntoView"];
+    saveDrawing("data:image/png;base64,AA");
+    const { findByText, findByLabelText, queryByText } = render(
+      <MemoryRouter initialEntries={["/write/talk"]}>
+        <Routes>
+          <Route path="/write/talk" element={<Talk />} />
+          <Route path="/write/draw" element={<p>그리기 화면</p>} />
+          <Route path="/help" element={<Help />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await findByText("그림에 뭘 그렸는지 말해 줄래?");
+    fireEvent.change(await findByLabelText("포근이에게 하는 말"), { target: { value: "죽고 싶어" } });
+    await findByText("지금 마음이 많이 힘들어 보여");
+    await new Promise((r) => setTimeout(r, 80));
+    expect(queryByText("지금 마음이 많이 힘들어 보여")).not.toBeNull();
+    expect(queryByText("그리기 화면")).toBeNull();
   });
 });

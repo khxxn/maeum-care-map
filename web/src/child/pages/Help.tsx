@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { EMERGENCY_CONTACTS } from "../../shared/emergency";
 import iconBack from "../assets/icon-back.svg";
@@ -7,6 +8,7 @@ import phone1388 from "../assets/phone-1388.svg";
 import IconButton from "../components/IconButton";
 import Stage from "../components/Stage";
 import { isAutoHelp } from "../help";
+import { resetSession } from "../session";
 import { theme } from "../theme";
 
 const { color } = theme;
@@ -21,7 +23,11 @@ const ROWS = [
 export default function Help() {
   const { state } = useLocation();
   const navigate = useNavigate();
-  if (!isAutoHelp(state)) return <Navigate to="/shelf" replace />;
+  const auto = isAutoHelp(state);
+  useEffect(() => {
+    if (auto) resetSession(); // 도움 화면이 열린 뒤에 오늘 기록을 지운다
+  }, [auto]);
+  if (!auto) return <Navigate to="/shelf" replace />;
 
   const known = new Set(EMERGENCY_CONTACTS.map((c) => c.tel));
   return (
