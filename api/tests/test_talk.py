@@ -1,6 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.llm import client as llm_client
 from app.main import app
 from app.routers import diary
 
@@ -67,6 +68,20 @@ def test_normal_flow_asks_four_questions_then_empathy():
         ]
     last = client.post("/diary/talk", json={"history": history}).json()
     assert last["done"] is True and last["step"] == 4 and last["message"]
+
+
+def test_first_question_uses_drawing_analysis():
+    r = client.post("/diary/talk", json={"history": [], "image_b64": "x"}).json()
+    assert r["step"] == 0 and "혼자 있는 친구" in r["message"]
+
+
+def test_drawing_analysis_failure_falls_back_to_default_question(monkeypatch):
+    def boom(*_a, **_k):
+        raise RuntimeError("vision down")
+
+    monkeypatch.setattr(llm_client, "_mock", boom)
+    r = client.post("/diary/talk", json={"history": [], "image_b64": "x"}).json()
+    assert r["message"] == llm_client.MOCK_QUESTIONS[0]
 
 
 def test_llm_failure_without_risk_is_503_so_client_can_retry(monkeypatch):
