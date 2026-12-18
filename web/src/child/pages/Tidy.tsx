@@ -27,7 +27,7 @@ import Stage, { useStageScale } from "../components/Stage";
 import { BOOKS } from "../mockDiaries";
 import { glassPill } from "../glass";
 import { saveTidied, session } from "../session";
-import { BIN, CRUMPLE_PATHS, RUB_AT, SHAKE_GAP_MS, SHAKE_MS2, SHAKE_PX, TAP_MOVE_PX, inDropZone, levelFor, levelOfPath, shakeForce } from "../tidy";
+import { BIN, CRUMPLE_PATHS, RUB_AT, SHAKE_GAP_MS, SHAKE_MS2, SHAKE_PX, TAP_MOVE_PX, THROW_DX, inDropZone, levelFor, levelOfPath, shakeForce } from "../tidy";
 import { theme } from "../theme";
 
 const { color } = theme;
@@ -193,13 +193,14 @@ export default function Tidy() {
   };
   const dragUp = (e: RPointerEvent<HTMLButtonElement>) => {
     if (!drag) return;
+    const dx = Math.max(drag.dx, (e.clientX - start.current.x) / scale);
     const c = ballCenter();
     const main = ballRef.current?.offsetParent?.getBoundingClientRect();
     setDrag(null);
     if (!c || !main) return;
     // 화면 좌표 → 무대(1440×900) 좌표. 공 중심이나 손가락 중 하나만 휴지통 근처면 된다
     const hit = (x: number, y: number) => inDropZone((x - main.left) / scale + 120, (y - main.top) / scale + 104);
-    if (hit(c.x, c.y) || hit(e.clientX, e.clientY)) throwBall();
+    if (dx >= THROW_DX || hit(c.x, c.y) || hit(e.clientX, e.clientY)) throwBall();
   };
   const onBallKey = (e: KeyboardEvent) => {
     if (e.key === "Enter") throwBall();
@@ -275,7 +276,11 @@ export default function Tidy() {
               onPointerDown={dragDown}
               onPointerMove={dragMove}
               onPointerUp={dragUp}
-              onPointerCancel={() => setDrag(null)}
+              onPointerCancel={() => {
+                // 태블릿 브라우저가 터치를 가로채도 이미 휴지통 쪽으로 끌었으면 던진 걸로
+                if (drag && drag.dx >= THROW_DX) throwBall();
+                setDrag(null);
+              }}
               onKeyDown={onBallKey}
               style={{
                 position: "absolute", left: 525, top: 231, width: 150, height: 181, padding: 0, border: 0, background: "none", cursor: drag ? "grabbing" : "grab", touchAction: "none",
