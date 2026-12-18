@@ -14,6 +14,7 @@ import shelfHover from "../assets/shelf-hover.png";
 import shelfOpen from "../assets/shelf-open.png";
 import Button from "../components/Button";
 import Screen from "../components/Screen";
+import Shelf3D from "../components/Shelf3D";
 import { BOOKS, bookById, totalPages } from "../mockDiaries";
 import { theme } from "../theme";
 
@@ -65,6 +66,9 @@ export default function Shelf({ menuOpen = false }: { menuOpen?: boolean }) {
 
   // 렌더 이미지는 12월 꺼냄(K-02)과 2월 올림(K-01b)만 있다. 그 밖의 책은 기본 책장 + 라벨로 보여 준다.
   const image = menuOpen ? shelfMenu : open?.month === 12 ? shelfOpen : hovered?.month === 2 && !open ? shelfHover : shelf;
+  // 3D 책장이 기본. WebGL·모델이 안 되면 위 렌더 이미지로 폴백한다.
+  const [fallback, setFallback] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -76,7 +80,20 @@ export default function Shelf({ menuOpen = false }: { menuOpen?: boolean }) {
   return (
     <Screen>
       <div style={{ position: "relative", width: theme.screen.width, height: theme.screen.height, margin: "0 auto" }}>
-        <img src={image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+        {fallback ? (
+          <img src={image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+        ) : (
+          <Shelf3D
+            books={BOOKS}
+            pickedId={open?.id ?? null}
+            opening={opening}
+            onPick={(id) => navigate(`/shelf/${id}`)}
+            onBackdrop={() => navigate("/shelf")}
+            onHover={setHoverId}
+            onOpened={(id) => navigate(`/diary/${id}`)}
+            onFail={() => setFallback(true)}
+          />
+        )}
 
         <header
           style={{
@@ -118,7 +135,7 @@ export default function Shelf({ menuOpen = false }: { menuOpen?: boolean }) {
         {BOOKS.map((b) => (
           <button
             key={b.id}
-            aria-label={`${b.month}월 일기책, ${b.pages}장`}
+            aria-label={`${b.month}월 일기책 꺼내기, ${b.pages}장`}
             onMouseEnter={() => setHoverId(b.id)}
             onMouseLeave={() => setHoverId(null)}
             onFocus={() => setHoverId(b.id)}
@@ -134,6 +151,8 @@ export default function Shelf({ menuOpen = false }: { menuOpen?: boolean }) {
               border: 0,
               padding: 0,
               cursor: "pointer",
+              // 3D일 땐 화면 읽기·키보드용으로만 남긴다(마우스는 3D가 받음).
+              ...(fallback ? {} : { opacity: 0, pointerEvents: "none" as const }),
             }}
           />
         ))}
@@ -146,8 +165,9 @@ export default function Shelf({ menuOpen = false }: { menuOpen?: boolean }) {
           </Abs>
         )}
 
-        {open && (
-          <Abs style={{ left: 1013, top: 440, width: 366, transform: "rotate(1.5deg)" }}>
+        {open && !opening && (
+          <Abs style={{ left: 1013, top: 440, width: 366, transform: "rotate(1.5deg)", animation: "shelfNote 420ms cubic-bezier(.22,1,.36,1) 120ms both" }}>
+            <style>{"@keyframes shelfNote{from{opacity:0;transform:translateY(14px) rotate(1.5deg)}to{opacity:1;transform:rotate(1.5deg)}}"}</style>
             <section
               style={{
                 background: color.note,
@@ -159,11 +179,11 @@ export default function Shelf({ menuOpen = false }: { menuOpen?: boolean }) {
                 color: color.ink,
               }}
             >
-              <p style={{ margin: 0, fontSize: 15.2, color: color.noteSub }}>{open.pages}장이 모였어</p>
+              <p style={{ margin: 0, fontSize: 15.2, color: color.noteSub }}>{open.pages ? `${open.pages}장이 모였어` : "아직 한 장도 없어"}</p>
               <h1 style={{ margin: "8px 0 0", fontSize: 32, lineHeight: "40px" }}>{open.month}월의 마음일기</h1>
-              <p style={{ margin: "6px 0 0", fontSize: 22, fontWeight: 700 }}>펼쳐 볼까?</p>
+              <p style={{ margin: "6px 0 0", fontSize: 22, fontWeight: 700 }}>{open.pages ? "펼쳐 볼까?" : "그래도 펼쳐 볼까?"}</p>
               <div style={{ display: "flex", gap: 6, alignItems: "center", paddingTop: 16 }}>
-                <Button style={{ minWidth: 0, padding: "10px 28px" }} onClick={() => navigate(`/diary/${open.id}`)}>
+                <Button style={{ minWidth: 0, padding: "10px 28px" }} onClick={() => (fallback ? navigate(`/diary/${open.id}`) : setOpening(true))}>
                   펼치기
                 </Button>
                 <Button
