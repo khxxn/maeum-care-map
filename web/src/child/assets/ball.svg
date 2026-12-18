@@ -1,0 +1,29 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="183.5" height="210.594" viewBox="0 0 183.5 210.594" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Icon" filter="url(#filter0_d_0_4)">
+<rect width="135.5" height="162.594" transform="translate(24 16)" fill="white" fill-opacity="0.01"/>
+<path id="Vector" d="M67.7267 67.9352L71.507 63.0371L77.794 58.918L85.9779 54.9684L95.8352 52.3499L105.144 55.2021L112.803 58.7046L119.296 61.6483L124.326 64.7206L126.63 72.1051L129.414 80.5566L132.06 90.5798L133.208 101.904L131.684 112.828L123.747 118.627L122.589 126.425L120.844 132.854L112.593 132.57L106.265 137.214L97.2138 137.363L88.051 137.996L79.6232 135.408L69.9421 137.275L65.7722 130.913L59.072 129.975L59.2007 120.805L54.4211 113.888L46.7047 104.803L53.3643 93.0323L55.7524 83.297L55.5491 73.162L60.3727 67.6609L67.7267 67.9352Z" fill="#D6D0CA" stroke-width="1.01621" stroke-linejoin="round" stroke="#4A3A30"/>
+<path id="Vector_2" opacity="0.45" d="M117.413 74.5474L87.238 120.768" stroke-width="0.677475" stroke-linecap="round" stroke="#4A3A30"/>
+<path id="Vector_3" opacity="0.45" d="M92.983 79.7131L104.016 101.497" stroke-width="0.677475" stroke-linecap="round" stroke="#4A3A30"/>
+<path id="Vector_4" opacity="0.45" d="M100.811 101.989L85.3072 102.581" stroke-width="0.677475" stroke-linecap="round" stroke="#4A3A30"/>
+<path id="Vector_5" opacity="0.45" d="M90.4492 73.9106L104.693 100.742" stroke-width="0.677475" stroke-linecap="round" stroke="#4A3A30"/>
+<path id="Vector_6" opacity="0.45" d="M103.951 86.1356L95.5845 108.679" stroke-width="0.677475" stroke-linecap="round" stroke="#4A3A30"/>
+<path id="Vector_7" opacity="0.45" d="M108.985 113.153L80.2668 95.4136" stroke-width="0.677475" stroke-linecap="round" stroke="#4A3A30"/>
+<path id="Vector_8" opacity="0.45" d="M68.8276 70.6485L111.183 102.639" stroke-width="0.677475" stroke-linecap="round" stroke="#4A3A30"/>
+<path id="Vector_9" opacity="0.45" d="M105.55 130.995L66.7986 89.2825" stroke-width="0.677475" stroke-linecap="round" stroke="#4A3A30"/>
+<path id="Vector_10" opacity="0.45" d="M90.097 113.411L81.0594 90.0277" stroke-width="0.677475" stroke-linecap="round" stroke="#4A3A30"/>
+<g id="Group" opacity="0">
+<path id="Vector_11" d="M71.4258 87.1349C64.651 87.1349 61.2636 83.9733 61.2636 77.6502C61.2636 71.7788 64.651 68.8431 71.4258 68.8431C73.684 62.0683 79.3296 58.9068 88.3626 59.3584C96.0407 59.3584 101.009 62.2941 103.267 68.1656C111.397 67.7139 115.687 70.6497 116.139 76.9728C116.139 83.7475 112.3 87.1349 104.622 87.1349H71.4258Z" stroke-width="1.01621" stroke-linejoin="round" stroke="#4A3A30"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_0_4" x="0" y="0" width="183.5" height="210.594" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="8"/>
+<feGaussianBlur stdDeviation="12"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.141176 0 0 0 0 0.0941176 0 0 0 0 0.0627451 0 0 0 0.35 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_4"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_4" result="shape"/>
+</filter>
+</defs>
+</svg>
