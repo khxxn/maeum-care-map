@@ -27,12 +27,17 @@ import Stage, { useStageScale } from "../components/Stage";
 import { BOOKS } from "../mockDiaries";
 import { glassPill } from "../glass";
 import { saveTidied, session } from "../session";
-import { BIN, CRUMPLE_PATHS, RUB_AT, TAP_MOVE_PX, inDropZone, levelFor, levelOfPath } from "../tidy";
+import { BIN, CRUMPLE_PATHS, RUB_AT, SHAKE_GAP_MS, SHAKE_MS2, SHAKE_PX, TAP_MOVE_PX, inDropZone, levelFor, levelOfPath, shakeForce } from "../tidy";
 import { theme } from "../theme";
 
 const { color } = theme;
 const heading: CSSProperties = { margin: 0, fontSize: 32, lineHeight: "40px", color: color.cream };
 const lastBook = `/diary/${BOOKS[BOOKS.length - 1].id}`;
+// iPad Safari는 흔들기 센서를 쓰려면 터치 순간에 허락을 받아야 한다. 다른 기기에는 이 함수가 없다
+const askMotion = () => {
+  const req = (window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined)?.requestPermission;
+  if (req) req().catch(() => {});
+};
 const reduceMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 const FOLDS: [string, string, string][] = [
@@ -111,6 +116,22 @@ export default function Tidy() {
     rub.current.dist = Math.max(rub.current.dist, RUB_AT[levelOfPath(pathname)]);
   }, [pathname]);
 
+  // 태블릿을 흔들어도 구겨진다(문지르기와 같은 거리에 더함). HTTPS·센서 없는 기기에선 이벤트가 안 와서 아무 일 없음
+  useEffect(() => {
+    const lv = levelOfPath(pathname);
+    if (pathname !== CRUMPLE_PATHS[0] && pathname !== CRUMPLE_PATHS[1]) return;
+    let last = 0;
+    const onMotion = (e: DeviceMotionEvent) => {
+      if (shakeForce(e) < SHAKE_MS2 || e.timeStamp - last < SHAKE_GAP_MS) return;
+      last = e.timeStamp;
+      rub.current.dist += SHAKE_PX;
+      const next = levelFor(rub.current.dist);
+      if (next > lv) navigate(CRUMPLE_PATHS[next], { replace: true });
+    };
+    window.addEventListener("devicemotion", onMotion);
+    return () => window.removeEventListener("devicemotion", onMotion);
+  }, [pathname, navigate]);
+
   const goLevel = (level: number) => {
     rub.current.dist = Math.max(rub.current.dist, RUB_AT[level]);
     navigate(CRUMPLE_PATHS[level], { replace: true });
@@ -123,6 +144,7 @@ export default function Tidy() {
 
   // 종이를 손가락·마우스로 문질러 구긴다(Pointer 이벤트). 가만히 톡 치거나 Enter를 눌러도 한 단계 구겨진다.
   const rubDown = (e: RPointerEvent<HTMLButtonElement>) => {
+    askMotion();
     e.currentTarget.setPointerCapture(e.pointerId);
     rub.current.last = { x: e.clientX, y: e.clientY };
     rub.current.moved = 0;
@@ -274,7 +296,7 @@ export default function Tidy() {
       default:
         return (
           <div style={{ position: "absolute", left: 120, top: 104, width: 1200, height: 770 }}>
-            <h1 style={heading}>{pathname === "/tidy/crumple" ? "조금만 더 구겨 봐" : "손가락으로 종이를 마구 문질러서 구겨 봐"}</h1>
+            <h1 style={heading}>{pathname === "/tidy/crumple" ? "조금만 더 구겨 봐" : "손가락으로 문지르거나 태블릿을 흔들어서 구겨 봐"}</h1>
             <button
               aria-label={`${session.drawing ? "오늘 그린 그림" : `${name} 먹구름`} 종이. 엔터를 누를 때마다 구겨져요`}
               onPointerDown={rubDown}

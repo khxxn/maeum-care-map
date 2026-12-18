@@ -1,5 +1,6 @@
 .env
 data/demo_records.jsonl
+web/.cert/
 __pycache__/
 .venv/
 .pytest_cache/

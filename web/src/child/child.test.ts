@@ -5,7 +5,7 @@ import { ROUTES } from "./routes";
 import { fitWithin } from "./draw";
 import { monthHash } from "./components/Shelf3D";
 import { isAutoHelp } from "./help";
-import { BIN, RUB_AT, inDropZone, levelFor, levelOfPath } from "./tidy";
+import { BIN, RUB_AT, SHAKE_PX, inDropZone, levelFor, levelOfPath, shakeForce } from "./tidy";
 import { theme } from "./theme";
 
 describe("코드 로그인", () => {
@@ -62,7 +62,13 @@ describe("마음 정리", () => {
     expect([0, 359, 360, 899, 900, 5000].map(levelFor)).toEqual([0, 0, 1, 1, 2, 2]);
     expect(RUB_AT.map((_, i) => levelOfPath(["/tidy", "/tidy/crumple", "/tidy/toss"][i]))).toEqual([0, 1, 2]);
   });
-  it("휴지통 ±40px 안이면 털어내고 밖이면 돌아온다", () => {
+  it("흔들기 세기: 중력 뺀 값을 쓰고, 2번 흔들면 구김 3번이면 공", () => {
+    expect(shakeForce({ acceleration: { x: 3, y: 4, z: 0 } })).toBe(5);
+    expect(shakeForce({ acceleration: { x: null, y: null, z: null }, accelerationIncludingGravity: { x: 0, y: 0, z: 9.8 } })).toBeCloseTo(0);
+    expect(shakeForce({})).toBe(0);
+    expect([1, 2, 3].map((n) => levelFor(n * SHAKE_PX))).toEqual([0, 1, 2]);
+  });
+  it("휴지통 ±128px 안이면 털어내고 밖이면 돌아온다", () => {
     expect(inDropZone(BIN.cx, BIN.cy)).toBe(true);
     expect(inDropZone(BIN.cx + BIN.half + 80, BIN.cy - BIN.half - 80)).toBe(true);
     expect(inDropZone(BIN.cx + BIN.half + 81, BIN.cy)).toBe(false);

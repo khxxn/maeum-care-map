@@ -5,7 +5,18 @@ export const RUB_AT = [0, 360, 900] as const;
 export const TAP_MOVE_PX = 10;
 
 export const levelFor = (dist: number) => RUB_AT.filter((t) => dist >= t).length - 1;
-export const levelOfPath = (path: string) => Math.max(0, CRUMPLE_PATHS.indexOf(path as (typeof CRUMPLE_PATHS)[number]));
+/** 태블릿 흔들기: 중력 뺀 가속도가 SHAKE_MS2를 넘으면 한 번 흔든 것. 한 번에 SHAKE_PX만큼 문지른 셈(2번 구김, 3번 공). */
+export const SHAKE_MS2 = 14;
+export const SHAKE_PX = 320;
+export const SHAKE_GAP_MS = 300; // 한 번 흔들 때 여러 이벤트가 오므로 이 간격 안은 한 번으로 친다
+export function shakeForce(e: { acceleration?: { x: number | null; y: number | null; z: number | null } | null; accelerationIncludingGravity?: { x: number | null; y: number | null; z: number | null } | null }) {
+  const a = e.acceleration;
+  if (a && a.x !== null) return Math.hypot(a.x ?? 0, a.y ?? 0, a.z ?? 0);
+  const g = e.accelerationIncludingGravity;
+  return g ? Math.abs(Math.hypot(g.x ?? 0, g.y ?? 0, g.z ?? 0) - 9.8) : 0;
+}
+
+export const levelOfPath =(path: string) => Math.max(0, CRUMPLE_PATHS.indexOf(path as (typeof CRUMPLE_PATHS)[number]));
 
 /** 휴지통(무대 좌표). 가운데에서 ±(half+DROP_MARGIN) 안에 공 중심이나 손가락이 오면 털어낸다. */
 export const BIN = { cx: 1224, cy: 597, half: 48 } as const;
