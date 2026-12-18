@@ -3,7 +3,7 @@ import { fireEvent, render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { analyzeDiary, talk } from "../../shared/api";
-import { saveDrawing, session } from "../session";
+import { saveDrawing, saveKidId, session } from "../session";
 import Help from "./Help";
 import Talk from "./Talk";
 
@@ -71,5 +71,25 @@ describe("포근이 이야기 화면", () => {
     await findByText("고마워");
     expect(analyzeDiary).toHaveBeenCalledWith("", { imageB64: "data:image/png;base64,AA", kidId: "seojun", mood: undefined });
     session.kidId = null;
+  });
+
+  it("새로고침해도 로그인한 자녀가 남고, 중간에 '끝내기'를 눌러도 기록을 남긴다", async () => {
+    Element.prototype.scrollIntoView = vi.fn() as unknown as Element["scrollIntoView"];
+    vi.mocked(analyzeDiary).mockClear();
+    saveKidId("jimin");
+    session.kidId = null; // 새로고침으로 메모리가 비워진 상태
+    const { readKidForTest } = await import("../session");
+    expect(readKidForTest()).toBe("jimin");
+    session.kidId = readKidForTest();
+    saveDrawing("data:image/png;base64,AA");
+    const { findByText } = render(
+      <MemoryRouter>
+        <Talk />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await findByText(/끝내기 \(질문/));
+    expect(analyzeDiary).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(analyzeDiary).mock.calls[0][1]).toMatchObject({ kidId: "jimin" });
+    saveKidId(null);
   });
 });

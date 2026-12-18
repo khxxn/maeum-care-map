@@ -13,6 +13,8 @@ const readKid = () => {
   }
 };
 
+export const readKidForTest = readKid;
+
 export const session: {
   kidId: string | null; // 로그인 코드로 정해진 시연 자녀 id. 대화가 끝나면 이 id로 태그만 저장한다
   drawing: string | null;

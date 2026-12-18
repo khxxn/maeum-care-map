@@ -13,7 +13,7 @@ import shelfMenu from "../assets/shelf-menu.png";
 import shelfHover from "../assets/shelf-hover.png";
 import shelfOpen from "../assets/shelf-open.png";
 import Button from "../components/Button";
-import Screen from "../components/Screen";
+import Stage from "../components/Stage";
 import Shelf3D from "../components/Shelf3D";
 import { BOOKS, bookById, totalPages } from "../mockDiaries";
 import { theme } from "../theme";
@@ -78,8 +78,7 @@ export default function Shelf({ menuOpen = false }: { menuOpen?: boolean }) {
   }, [menuOpen, navigate]);
 
   return (
-    <Screen>
-      <div style={{ position: "relative", width: theme.screen.width, height: theme.screen.height, margin: "0 auto" }}>
+    <Stage>
         {fallback ? (
           <img src={image} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
         ) : (
@@ -252,7 +251,6 @@ export default function Shelf({ menuOpen = false }: { menuOpen?: boolean }) {
             </div>
           </div>
         )}
-      </div>
-    </Screen>
+    </Stage>
   );
 }

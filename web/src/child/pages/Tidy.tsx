@@ -23,7 +23,7 @@ import { KeepPaper, LaterPaper } from "../components/CloudPaper";
 import Header from "../components/Header";
 import InsetImg from "../components/InsetImg";
 import PogeunArt from "../components/PogeunArt";
-import Stage from "../components/Stage";
+import Stage, { useStageScale } from "../components/Stage";
 import { BOOKS } from "../mockDiaries";
 import { glassPill } from "../glass";
 import { saveTidied, session } from "../session";
@@ -99,6 +99,7 @@ export default function Tidy() {
   const [thrown, setThrown] = useState(false);
   const ballRef = useRef<HTMLButtonElement>(null);
   const start = useRef({ x: 0, y: 0 });
+  const scale = useStageScale(); // 화면 px ÷ 배율 = 무대 px
 
   useEffect(() => {
     if (pathname === "/tidy/gone") saveTidied("thrown");
@@ -129,7 +130,7 @@ export default function Tidy() {
   const rubMove = (e: RPointerEvent<HTMLButtonElement>) => {
     const r = rub.current;
     if (!r.last) return;
-    const d = Math.hypot(e.clientX - r.last.x, e.clientY - r.last.y);
+    const d = Math.hypot(e.clientX - r.last.x, e.clientY - r.last.y) / scale;
     r.last = { x: e.clientX, y: e.clientY };
     r.moved += d;
     r.dist += d;
@@ -166,7 +167,7 @@ export default function Tidy() {
   };
   const dragMove = (e: RPointerEvent<HTMLButtonElement>) => {
     if (!drag) return;
-    setDrag({ dx: e.clientX - start.current.x, dy: e.clientY - start.current.y });
+    setDrag({ dx: (e.clientX - start.current.x) / scale, dy: (e.clientY - start.current.y) / scale });
   };
   const dragUp = () => {
     if (!drag) return;
@@ -174,7 +175,7 @@ export default function Tidy() {
     const main = ballRef.current?.offsetParent?.getBoundingClientRect();
     setDrag(null);
     // 화면 좌표 → 무대(1440×900) 좌표
-    if (c && main && inDropZone(c.x - main.left + 120, c.y - main.top + 104)) throwBall();
+    if (c && main && inDropZone((c.x - main.left) / scale + 120, (c.y - main.top) / scale + 104)) throwBall();
   };
   const onBallKey = (e: KeyboardEvent) => {
     if (e.key === "Enter") throwBall();

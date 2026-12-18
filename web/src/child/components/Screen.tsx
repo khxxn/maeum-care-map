@@ -9,7 +9,6 @@ export default function Screen({ children }: { children: ReactNode }) {
       style={{
         position: "relative",
         minHeight: "100vh",
-        minWidth: theme.screen.width,
         background: screenBackground,
         fontFamily: theme.font.regular,
         display: "flex",
