@@ -234,11 +234,6 @@ export default function Shelf3D(props: Props) {
     wall.position.set(0, 2, -0.33);
     wall.receiveShadow = true;
     scene.add(wall);
-    const dimMat = new THREE.MeshBasicMaterial({ color: "#1F150E", transparent: true, opacity: 0, depthWrite: false });
-    const dim = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), dimMat);
-    dim.renderOrder = 1;
-    dim.visible = false;
-    scene.add(dim);
 
     let aspect = 1;
     const fit = () => {
@@ -275,15 +270,11 @@ export default function Shelf3D(props: Props) {
       const viewW = 2 * dist * VT * aspect;
       const target = new THREE.Vector3(-viewW * 0.13, CAM_Y - 0.03, camZ - dist);
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.04, -Math.PI / 2 + 0.16, 0.035, "YXZ"));
-      dim.visible = true;
-      dim.position.set(0, look.y, camZ - dist - 0.7);
-      dim.lookAt(camera.position);
       await run(760, (k) => {
         const e = ease(k);
         s.obj.position.lerpVectors(out, target, e);
         s.obj.position.y += Math.sin(k * Math.PI) * 0.18;
         s.obj.quaternion.slerpQuaternions(s.quat, q, e);
-        dimMat.opacity = 0.55 * e;
       });
       state = "picked";
       reconcile();
@@ -299,10 +290,8 @@ export default function Shelf3D(props: Props) {
         s.obj.position.lerpVectors(from, mid, e);
         s.obj.position.y += Math.sin(k * Math.PI) * 0.12;
         s.obj.quaternion.slerpQuaternions(fromQ, s.quat, e);
-        dimMat.opacity = 0.55 * (1 - e);
       });
       await run(360, (k) => s.obj.position.lerpVectors(mid, s.pos, easeOut(k)));
-      dim.visible = false;
       held = null;
       state = "shelf";
       reconcile();
@@ -320,7 +309,6 @@ export default function Shelf3D(props: Props) {
         s.obj.position.lerpVectors(from, target, k);
         s.obj.quaternion.slerpQuaternions(fromQ, q, k);
         if (s.pivot) s.pivot.rotation.y = -Math.PI * 0.96 * ease(Math.min(1, k * 1.15));
-        dimMat.opacity = 0.55 + 0.25 * k;
       });
       const camFrom = camera.position.clone();
       const camTo = new THREE.Vector3(target.x * 0.9, target.y, target.z + 0.9);
