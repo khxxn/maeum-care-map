@@ -86,7 +86,8 @@ export function applySummary(
   kid.tags = tags;
   kid.level = Math.max(base.level, Math.min(s.level, 2)) as Level; // 수준 3(위험)은 이 경로로 오지 않는다
   kid.today = s.wrote_today ? { mood: MOOD_FROM_CHILD[s.today_mood ?? ""] ?? "-", time: "방금 전" } : base.today;
-  kid.homeNote = base.homeNote ?? (kid.level >= 2 ? `'${tags[0].name}' 이야기가 2주 동안 ${tags[0].count}번 나왔어요.` : undefined);
+  // 홈 배너 문구도 합친 횟수로 다시 쓴다(상세 화면 숫자와 맞게)
+  kid.homeNote = kid.level >= 2 ? `'${tags[0].name}' 이야기가 2주 동안 ${tags[0].count}번 나왔어요.` : base.homeNote;
 }
 
 export type Place = {
