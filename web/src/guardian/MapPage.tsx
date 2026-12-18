@@ -1,44 +1,99 @@
+import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
+import welfareUrl from "../../../data/raw/seoul-child-youth-welfare.geojson?url";
 import { FIT_PIN } from "../shared/emergency";
 import { PLACES, kidById } from "./data";
 import { g } from "./theme";
 import { BackBar, Chevron, Phone, PhoneIcon, Pill } from "./ui";
+import WelfareMap from "./WelfareMap";
+import { PILDONG, TYPES, distLabel, distM, hoursLabel, latLng, typeInfo, type ServiceType, type WelfareFeature } from "./welfare";
 
-const PIN = { red: "#e5484d", orange: "#f28c38", yellow: "#f0b400" } as const;
+/** 지도 핀을 누르면 뜨는 카드. 한 건물에 서비스가 여럿이면 다 보여 준다. */
+function PinCard({ f, onClose }: { f: WelfareFeature; onClose: () => void }) {
+  const p = f.properties;
+  const phone = p.services.find((s) => s.phone)?.phone;
+  return (
+    <article aria-label={`${p.name} 정보`} style={{ background: "#fff", borderRadius: 20, padding: 16, border: `1.5px solid ${g.blueBar}` }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+        <div style={{ flex: 1 }}>
+          <b style={{ fontFamily: g.title, fontWeight: 400, fontSize: 17 }}>{p.name}</b>
+          <span style={{ display: "block", fontSize: 13, color: g.sub }}>{p.address} · 필동 중심에서 {distLabel(distM(PILDONG, latLng(f)))}</span>
+        </div>
+        <button aria-label="닫기" onClick={onClose} style={{ width: 48, height: 48, margin: -8, border: 0, background: "none", fontSize: 20, color: g.sub, cursor: "pointer" }}>✕</button>
+      </div>
+      <ul style={{ listStyle: "none", margin: "12px 0", padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+        {p.services.map((s, i) => {
+          const t = typeInfo(s.type);
+          const facts = [s.subtype, s.target_age, hoursLabel(s), s.capacity ? `정원 ${s.capacity}명` : null].filter(Boolean);
+          return (
+            <li key={i} style={{ borderTop: i ? `1px solid ${g.line}` : 0, paddingTop: i ? 10 : 0 }}>
+              <Pill bg={`${t.color}1f`} fg={t.color}>{t.label}</Pill>
+              {s.name !== p.name && <b style={{ marginLeft: 6, fontSize: 14 }}>{s.name}</b>}
+              {facts.length > 0 && <span style={{ display: "block", marginTop: 6, fontSize: 13, color: g.sub }}>{facts.join(" · ")}</span>}
+              {s.application_note && <span style={{ display: "block", marginTop: 6, fontSize: 13, color: g.orange }}>{s.application_note}</span>}
+            </li>
+          );
+        })}
+      </ul>
+      <div style={{ display: "flex", gap: 8 }}>
+        {phone && <a href={`tel:${phone}`} style={{ flex: 1, minHeight: 48, borderRadius: 14, background: g.blue, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textDecoration: "none", fontFamily: g.title, fontSize: 16 }}><PhoneIcon /> 전화하기</a>}
+        <a href={`https://map.kakao.com/?q=${encodeURIComponent(p.address)}`} target="_blank" rel="noreferrer" style={{ flex: 1, minHeight: 48, borderRadius: 14, background: g.blueSoft, color: g.blueText, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", fontFamily: g.title, fontSize: 16 }}>➤ 길찾기</a>
+      </div>
+      {!phone && <p style={{ margin: "8px 0 0", fontSize: 12, color: g.sub }}>공공데이터에 전화번호가 없어요.</p>}
+    </article>
+  );
+}
+
 const TAG_TONE = (t: string) => (t.startsWith("남은") ? { bg: g.greenSoft, fg: g.green } : t.includes("확인") ? { bg: g.slateSoft, fg: g.slate } : { bg: g.blueSoft, fg: g.blueText });
 
 // P5 추천 기관 지도(공공데이터). 지도는 가상 배경 위에 핀만 올린 mock. 수준 2 이상일 때만 들어온다.
 export default function MapPage() {
   const { kidId } = useParams();
   const kid = kidById(kidId);
+  const [features, setFeatures] = useState<WelfareFeature[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [on, setOn] = useState<ReadonlySet<ServiceType>>(() => new Set(TYPES.map((t) => t.type)));
+  const [selected, setSelected] = useState<WelfareFeature | null>(null);
+  useEffect(() => {
+    fetch(welfareUrl)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d: { features: WelfareFeature[] }) => setFeatures(d.features))
+      .catch(() => setFailed(true));
+  }, []);
+  const near = useMemo(() => {
+    const n: Partial<Record<ServiceType, number>> = {};
+    for (const f of features ?? []) if (distM(PILDONG, latLng(f)) <= 2000) for (const t of f.properties.types) n[t] = (n[t] ?? 0) + 1;
+    return n;
+  }, [features]);
+  const toggle = (t: ServiceType) => setOn((s) => { const n = new Set(s); if (n.has(t)) n.delete(t); else n.add(t); return n; });
   if (!kid) return <Navigate to="/guardian/home" replace />;
   if (kid.level < 2) return <Navigate to={`/guardian/child/${kid.id}`} replace />;
   const places = [...PLACES].sort((a, b) => b.fit - a.fit);
   return (
     <Phone style={{ paddingBottom: 24 }}>
       <BackBar to={`/guardian/child/${kid.id}`} title="추천 기관" sub={`${kid.name} · 서울 중구 필동`} right={<button onClick={() => document.getElementById("place-list")?.scrollIntoView({ behavior: "smooth" })} style={{ minHeight: 48, border: 0, background: "none", cursor: "pointer", padding: 0 }}><Pill bg="#fff" fg={g.ink}>☰ 목록</Pill></button>} />
-      <div role="img" aria-label="필동 중심 1km·2km 반경 지도" style={{ position: "relative", height: 340, margin: "0 0 -24px", background: "#e9edf0", overflow: "hidden" }}>
-        <div style={{ position: "absolute", right: -30, top: 40, width: 160, height: 120, background: "#d5e8d4", borderRadius: 24 }} />
-        {[20, 55, 85].map((y) => <div key={y} style={{ position: "absolute", left: 0, right: 0, top: `${y}%`, height: 16, background: "#fff" }} />)}
-        {[18, 42, 70].map((x) => <div key={x} style={{ position: "absolute", top: 0, bottom: 0, left: `${x}%`, width: 14, background: "#fff" }} />)}
-        <div style={{ position: "absolute", left: "50%", top: "52%", width: 160, height: 160, margin: "-80px 0 0 -80px", border: `1.5px dashed ${g.blue}`, borderRadius: "50%" }} />
-        <div style={{ position: "absolute", left: "50%", top: "52%", width: 320, height: 320, margin: "-160px 0 0 -160px", border: `1.5px dashed ${g.blue}`, borderRadius: "50%" }} />
-        <span style={{ position: "absolute", left: "50%", top: "52%", width: 16, height: 16, margin: "-8px", borderRadius: 8, background: g.blue, border: "3px solid #fff" }} />
-        <span style={{ position: "absolute", left: "50%", top: "calc(52% + 16px)", transform: "translateX(-50%)", background: "#fff", color: g.blueText, fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 6 }}>필동 중심</span>
-        {places.map((p) => {
-          const pin = FIT_PIN(p.fit);
-          return pin && (
-            <Link key={p.id} to={`/guardian/place/${p.id}?kid=${kid.id}`} aria-label={`${p.name} 적합도 ${p.fit}%`} style={{ position: "absolute", left: `${p.pin.x}%`, top: `${p.pin.y + 14}%`, minWidth: 48, minHeight: 36, padding: "6px 12px", boxSizing: "border-box", background: PIN[pin], color: "#fff", fontFamily: g.title, fontSize: 15, borderRadius: 14, textDecoration: "none", textAlign: "center" }}>
-              {p.fit}%
-            </Link>
-          );
-        })}
-        <div style={{ position: "absolute", left: 20, bottom: 40, background: "#fff", borderRadius: 14, padding: "6px 14px", fontSize: 11, color: g.sub, display: "flex", gap: 12 }}>
-          <span><b style={{ color: PIN.red }}>●</b> 90% 이상</span><span><b style={{ color: PIN.orange }}>●</b> 70~89%</span><span><b style={{ color: PIN.yellow }}>●</b> 50~69%</span>
+      {/* zIndex 0: Leaflet 패널(z 400~1000)이 아래 목록 위로 올라오지 않게 쌓임 맥락을 가둔다 */}
+      <div style={{ position: "relative", zIndex: 0, height: 340, margin: "0 0 -24px", background: "#e9edf0", overflow: "hidden" }}>
+        {features ? <WelfareMap features={features} on={on} selectedId={selected?.id ?? null} onSelect={setSelected} /> : (
+          <p style={{ margin: 0, padding: 24, fontSize: 13, color: g.sub }}>{failed ? "지도 자료를 불러오지 못했어요. 아래 목록으로 확인해 주세요." : "지도를 불러오는 중이에요…"}</p>
+        )}
+        <div role="group" aria-label="기관 유형" style={{ position: "absolute", left: 0, right: 0, top: 12, zIndex: 1000, display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none", padding: "0 16px" }}>
+          {TYPES.map((t) => {
+            const active = on.has(t.type);
+            return (
+              <button key={t.type} aria-pressed={active} onClick={() => toggle(t.type)} style={{ flex: "none", minHeight: 40, padding: "0 14px", borderRadius: 20, border: 0, background: active ? t.color : "#fff", color: active ? "#fff" : g.ink, boxShadow: g.shadow, fontFamily: g.title, fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}>
+                {!active && <b style={{ color: t.color }}>●</b>}
+                {t.label} {near[t.type] ?? 0}
+              </button>
+            );
+          })}
         </div>
-        <div style={{ position: "absolute", left: 20, bottom: 6, fontSize: 10, color: g.sub }}>출처: 공공데이터포털 전국지역아동센터표준데이터 · 2026.06.30 기준</div>
+        <div style={{ position: "absolute", left: 16, bottom: 30, zIndex: 1000, fontSize: 10, color: g.sub, background: "#ffffffcc", padding: "2px 6px", borderRadius: 4 }}>
+          숫자는 2km 안 · 출처: 서울 열린데이터광장, 공공데이터포털 청소년안전망(2025.11), 서울시 급식지원 안내
+        </div>
       </div>
       <section id="place-list" style={{ position: "relative", background: g.bg, borderRadius: "24px 24px 0 0", padding: "24px 20px 0", display: "flex", flexDirection: "column", gap: 16 }}>
+        {selected && <PinCard f={selected} onClose={() => setSelected(null)} />}
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
             <h2 style={{ margin: 0, fontFamily: g.title, fontWeight: 400, fontSize: 20 }}>{kid.name}이에게 맞는 기관 {places.length}곳</h2>

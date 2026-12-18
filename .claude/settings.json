@@ -23,7 +23,6 @@
       "Bash(git push -f:*)",
       "Bash(rm -rf:*)",
       "Read(./.env)",
-      "Read(./data/raw/**)",
       "Read(./web/node_modules/**)"
     ]
   },
