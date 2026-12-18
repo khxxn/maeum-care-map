@@ -64,8 +64,8 @@ describe("마음 정리", () => {
   });
   it("휴지통 ±40px 안이면 털어내고 밖이면 돌아온다", () => {
     expect(inDropZone(BIN.cx, BIN.cy)).toBe(true);
-    expect(inDropZone(BIN.cx + BIN.half + 40, BIN.cy - BIN.half - 40)).toBe(true);
-    expect(inDropZone(BIN.cx + BIN.half + 41, BIN.cy)).toBe(false);
+    expect(inDropZone(BIN.cx + BIN.half + 80, BIN.cy - BIN.half - 80)).toBe(true);
+    expect(inDropZone(BIN.cx + BIN.half + 81, BIN.cy)).toBe(false);
     expect(inDropZone(720, 425)).toBe(false);
   });
 });

@@ -169,13 +169,15 @@ export default function Tidy() {
     if (!drag) return;
     setDrag({ dx: (e.clientX - start.current.x) / scale, dy: (e.clientY - start.current.y) / scale });
   };
-  const dragUp = () => {
+  const dragUp = (e: RPointerEvent<HTMLButtonElement>) => {
     if (!drag) return;
     const c = ballCenter();
     const main = ballRef.current?.offsetParent?.getBoundingClientRect();
     setDrag(null);
-    // 화면 좌표 → 무대(1440×900) 좌표
-    if (c && main && inDropZone((c.x - main.left) / scale + 120, (c.y - main.top) / scale + 104)) throwBall();
+    if (!c || !main) return;
+    // 화면 좌표 → 무대(1440×900) 좌표. 공 중심이나 손가락 중 하나만 휴지통 근처면 된다
+    const hit = (x: number, y: number) => inDropZone((x - main.left) / scale + 120, (y - main.top) / scale + 104);
+    if (hit(c.x, c.y) || hit(e.clientX, e.clientY)) throwBall();
   };
   const onBallKey = (e: KeyboardEvent) => {
     if (e.key === "Enter") throwBall();
