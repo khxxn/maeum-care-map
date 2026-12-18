@@ -1,0 +1,2 @@
+{"diary_id": "d-alone-01", "text": "학교 끝나고 집에 혼자 있었어. 엄마는 늦게 와.", "expected_tags": ["#혼자있음"]}
+{"diary_id": "d-meal-01", "text": "토요일에 혼자 라면 먹었어.", "expected_tags": ["#혼자식사"]}

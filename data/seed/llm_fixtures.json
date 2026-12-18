@@ -1,0 +1,17 @@
+{
+  "_note": "mock 모드 저장 응답. key = diary_id. 가상 데이터만.",
+  "d-alone-01": {
+    "tags": ["#혼자있음"],
+    "emotions": [{"kind": "심심함", "polarity": "negative", "evidence": "혼자 있었어"}],
+    "time_slot": "weekday_afternoon",
+    "drawing": {"people_count": 1, "alone_figure": true, "place": "집"},
+    "empathy_reply": "오늘 '심심함 먹구름'이 떴네. 맞을까?"
+  },
+  "d-meal-01": {
+    "tags": ["#혼자식사"],
+    "emotions": [{"kind": "외로움", "polarity": "negative", "evidence": "혼자 라면 먹었어"}],
+    "time_slot": "weekend_noon",
+    "drawing": {"people_count": 1, "food_present": true},
+    "empathy_reply": "혼자 밥 먹을 때 조금 쓸쓸했구나. 그 마음 알려줘서 고마워."
+  }
+}
