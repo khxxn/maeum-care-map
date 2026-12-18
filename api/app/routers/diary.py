@@ -1,8 +1,10 @@
-from fastapi import APIRouter
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.domain.risk import EMERGENCY_CONTACTS, detect_risk
-from app.llm.client import analyze
+from app.llm.client import analyze, talk
 
 router = APIRouter(prefix="/diary", tags=["diary"])
 
@@ -31,3 +33,35 @@ def analyze_diary(body: DiaryIn) -> DiaryOut:
         )
     result = analyze(body.text, body.image_b64, body.diary_id)
     return DiaryOut(risk=False, empathy_reply=result.empathy_reply, tags=list(result.tags))
+
+
+class Turn(BaseModel):
+    role: Literal["child", "pogeun"]
+    text: str
+
+
+class TalkIn(BaseModel):
+    history: list[Turn]
+    image_b64: str | None = None
+
+
+class TalkOut(BaseModel):
+    risk: bool
+    emergency_contacts: list[dict] = []
+    message: str = ""
+    done: bool = False
+    step: int = 0
+
+
+@router.post("/talk", response_model=TalkOut)
+def talk_turn(body: TalkIn) -> TalkOut:
+    # 1. 위험어 사전이 먼저. LLM이 죽어 있어도 안내는 나간다. 보호자 의심 여부는 응답에 싣지 않는다.
+    if any(detect_risk(t.text).is_risk for t in body.history if t.role == "child"):
+        return TalkOut(risk=True, emergency_contacts=EMERGENCY_CONTACTS)
+    try:
+        out = talk([t.model_dump() for t in body.history], body.image_b64)
+    except Exception as e:
+        raise HTTPException(status_code=503, detail="talk unavailable") from e
+    if out.get("risk_flag"):  # 그림(Vision)에서 나온 신호
+        return TalkOut(risk=True, emergency_contacts=EMERGENCY_CONTACTS)
+    return TalkOut(risk=False, message=out["message"], done=out["done"], step=out["step"])
