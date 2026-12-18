@@ -45,6 +45,22 @@ export default function Talk() {
   const [typing, setTyping] = useState(false); // "글자로 쓰기"로 연 입력 칸
   const endRef = useRef<HTMLDivElement>(null);
 
+  // 대화가 끝나거나 중간에 끝내도 한 번만 분석·저장한다(답이 없어도 기분은 남김, 원문은 서버에 저장되지 않음)
+  const analyzed = useRef(false);
+  const saveAnalysis = useCallback(
+    (all: Turn[]) => {
+      const answers = all.filter((t) => t.role === "child").map((t) => t.text).join("\n");
+      if (analyzed.current) return;
+      if (!session.kidId) return console.warn("[마음일기] 로그인 코드가 없어 오늘 기록을 남기지 않았어요. 코드로 다시 들어와 주세요.");
+      analyzed.current = true;
+      void analyzeDiary(answers, { imageB64: image ?? undefined, kidId: session.kidId, mood: session.mood ?? undefined }).catch((e) => {
+        analyzed.current = false;
+        console.warn("[마음일기] 오늘 기록 저장 실패", e);
+      });
+    },
+    [image],
+  );
+
   const request = useCallback(
     (base: Turn[]) =>
       talk(base, base.length === 0 ? (image ?? undefined) : undefined)
@@ -56,14 +72,10 @@ export default function Talk() {
           setStep(out.step);
           setDone(out.done);
           setStatus("ready");
-          if (out.done && session.kidId) {
-            // 아이 답만 보내 태그·시간대를 남긴다(원문은 서버에 저장되지 않음). 실패해도 아이 화면은 그대로
-            const answers = base.filter((t) => t.role === "child").map((t) => t.text).join("\n");
-            void analyzeDiary(answers, { imageB64: image ?? undefined, kidId: session.kidId, mood: session.mood ?? undefined }).catch(() => {});
-          }
+          if (out.done) saveAnalysis(base);
         })
         .catch(() => setStatus("error")),
-    [image, navigate],
+    [image, navigate, saveAnalysis],
   );
 
   useEffect(() => {
@@ -201,11 +213,11 @@ export default function Talk() {
             </div>
 
             {done || status === "error" ? (
-              <Button onClick={() => navigate("/tidy")} style={{ alignSelf: "flex-start", minWidth: 0, padding: "10px 24px" }}>
+              <Button onClick={() => { saveAnalysis(turns); navigate("/tidy"); }} style={{ alignSelf: "flex-start", minWidth: 0, padding: "10px 24px" }}>
                 끝내고 먹구름 종이 만들기
               </Button>
             ) : (
-              <button onClick={() => navigate("/tidy")} style={{ ...glassPill, alignSelf: "flex-start", opacity: 0.6 }}>
+              <button onClick={() => { saveAnalysis(turns); navigate("/tidy"); }} style={{ ...glassPill, alignSelf: "flex-start", opacity: 0.6 }}>
                 끝내기 (질문 {left}개 남았어)
               </button>
             )}

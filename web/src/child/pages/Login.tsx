@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { checkCode, kidIdFor } from "../auth";
-import { session } from "../session";
+import { saveKidId } from "../session";
 import { hasSeenWelcome } from "../welcome";
 import Button from "../components/Button";
 import Card from "../components/Card";
@@ -18,7 +18,7 @@ export default function Login() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!(await checkCode(code))) return setWrong(true);
-    session.kidId = kidIdFor(code);
+    saveKidId(kidIdFor(code));
     navigate(hasSeenWelcome() ? "/shelf" : "/welcome");
   }
 
