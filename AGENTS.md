@@ -25,7 +25,7 @@ Claude Code를 쓰면 `CLAUDE.md`에는 `@AGENTS.md` 한 줄만 둔다.
 - 실행: `make dev` (api :8000, web :5173, web은 `/api`로 프록시)
 
 ## 작업 방식
-1. 이슈 하나만 한다. 이슈에 없는 파일·기능은 건드리지 않는다.
+1. 작업 하나만 한다(작업 하나 = 브랜치 하나). 요청받은 범위 밖의 파일·기능은 건드리지 않는다.
 2. 큰 작업은 먼저 계획(수정할 파일 목록 + 테스트 방법)을 5줄 이내로 쓰고 진행한다.
 3. 도메인 로직은 테스트부터. 배점·기준은 `docs/scoring.md` 값 그대로 쓰고 임의로 바꾸지 않는다.
 4. 같은 에러로 3번 실패하면 멈추고, 시도한 것과 원인 추정을 보고한다.
@@ -45,8 +45,9 @@ Claude Code를 쓰면 `CLAUDE.md`에는 `@AGENTS.md` 한 줄만 둔다.
 
 ## Git 규칙
 - 기본 브랜치 `develop`. `main`은 제출·시연용, develop에서만 머지.
-- 작업 전 이슈 생성 → 브랜치 `feat/#이슈번호-짧은-이름` (예: `feat/#12-crumple-paper`)
-- 커밋·PR·이슈 제목: `타입: 내용` — 타입은 feat, fix, refactor, test, docs, chore, style
-  - 예: `feat: 구겨 버리기 애니메이션 (#12)`
-- PR은 `develop`으로, 본문에 `Closes #12`, `make check` 통과 후 squash merge.
-- 에이전트는 `main`/`develop`에 직접 push하지 않는다.
+- GitHub 이슈는 만들지 않는다. 작업 하나마다 develop에서 브랜치를 딴다(에이전트가 만들어도 됨): `feat/짧은-이름`, `fix/짧은-이름` (예: `feat/crumple-paper`)
+- 커밋·PR 제목: `타입: 내용` — 타입은 feat, fix, refactor, test, docs, chore, style
+  - 예: `feat: 구겨 버리기 애니메이션`
+- PR은 `develop`으로, 본문에 변경 요약 3줄, `make check` 통과 후 squash merge.
+- **에이전트가 하는 git 작업은 브랜치 생성(`git switch -c feat/짧은-이름`, develop 기준)까지다.** git commit·push·merge·rebase·reset·브랜치 삭제·PR 생성은 절대 하지 않고 사람이 직접 한다. (`git status`·`git diff`·`git log` 읽기는 허용)
+- 작업이 끝나면 제안 커밋 메시지(`타입: 내용`)와 바꾼 파일 목록만 알려 준다.
