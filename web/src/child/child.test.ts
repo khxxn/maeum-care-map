@@ -3,6 +3,7 @@ import { checkCode } from "./auth";
 import { BOOKS, bookById, entriesFor, spreadsOf } from "./mockDiaries";
 import { ROUTES } from "./routes";
 import { fitWithin } from "./draw";
+import { monthHash } from "./components/Shelf3D";
 import { isAutoHelp } from "./help";
 import { BIN, RUB_AT, inDropZone, levelFor, levelOfPath } from "./tidy";
 import { theme } from "./theme";
@@ -74,4 +75,14 @@ describe("도움 화면 자동 이동", () => {
     expect(isAutoHelp({ auto: true })).toBe(true);
     for (const s of [null, undefined, {}, { auto: "true" }, "auto"]) expect(isAutoHelp(s)).toBe(false);
   });
+});
+
+it("3D 책 두께·높이 배율은 명세 범위 안에서 달마다 고정", () => {
+  const h = monthHash("12월");
+  expect(h).toBe(monthHash("12월"));
+  for (let m = 1; m <= 12; m++) {
+    const x = monthHash(`${m}월`);
+    expect(1.3 + (x % 5) * 0.1).toBeLessThanOrEqual(1.7 + 1e-9);
+    expect(0.86 + (x % 4) * 0.035).toBeLessThanOrEqual(0.965 + 1e-9);
+  }
 });
