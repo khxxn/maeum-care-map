@@ -10,6 +10,8 @@ const VT = Math.tan((14 * Math.PI) / 180);
 const CAM_Y = 1.28;
 const ease = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
 const easeOut = (k: number) => 1 - (1 - k) ** 3;
+const TAP_PX = 16; // 손가락이 이보다 많이 움직이면 쓸어내린 것
+const TAP_MS = 600; // 이보다 오래 누르면 톡이 아님
 
 export const monthHash = (s: string) => {
   let h = 0;
@@ -208,7 +210,7 @@ export default function Shelf3D(props: Props) {
     renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    Object.assign(renderer.domElement.style, { width: "100%", height: "100%", display: "block", touchAction: "none" });
+    Object.assign(renderer.domElement.style, { width: "100%", height: "100%", display: "block", touchAction: "pan-y" }); // 세로로 쓸면 페이지 스크롤, 톡은 책 고르기
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -232,11 +234,6 @@ export default function Shelf3D(props: Props) {
     wall.position.set(0, 2, -0.33);
     wall.receiveShadow = true;
     scene.add(wall);
-    const dimMat = new THREE.MeshBasicMaterial({ color: "#1F150E", transparent: true, opacity: 0, depthWrite: false });
-    const dim = new THREE.Mesh(new THREE.PlaneGeometry(30, 20), dimMat);
-    dim.renderOrder = 1;
-    dim.visible = false;
-    scene.add(dim);
 
     let aspect = 1;
     const fit = () => {
@@ -273,15 +270,11 @@ export default function Shelf3D(props: Props) {
       const viewW = 2 * dist * VT * aspect;
       const target = new THREE.Vector3(-viewW * 0.13, CAM_Y - 0.03, camZ - dist);
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.04, -Math.PI / 2 + 0.16, 0.035, "YXZ"));
-      dim.visible = true;
-      dim.position.set(0, look.y, camZ - dist - 0.7);
-      dim.lookAt(camera.position);
       await run(760, (k) => {
         const e = ease(k);
         s.obj.position.lerpVectors(out, target, e);
         s.obj.position.y += Math.sin(k * Math.PI) * 0.18;
         s.obj.quaternion.slerpQuaternions(s.quat, q, e);
-        dimMat.opacity = 0.55 * e;
       });
       state = "picked";
       reconcile();
@@ -297,10 +290,8 @@ export default function Shelf3D(props: Props) {
         s.obj.position.lerpVectors(from, mid, e);
         s.obj.position.y += Math.sin(k * Math.PI) * 0.12;
         s.obj.quaternion.slerpQuaternions(fromQ, s.quat, e);
-        dimMat.opacity = 0.55 * (1 - e);
       });
       await run(360, (k) => s.obj.position.lerpVectors(mid, s.pos, easeOut(k)));
-      dim.visible = false;
       held = null;
       state = "shelf";
       reconcile();
@@ -318,7 +309,6 @@ export default function Shelf3D(props: Props) {
         s.obj.position.lerpVectors(from, target, k);
         s.obj.quaternion.slerpQuaternions(fromQ, q, k);
         if (s.pivot) s.pivot.rotation.y = -Math.PI * 0.96 * ease(Math.min(1, k * 1.15));
-        dimMat.opacity = 0.55 + 0.25 * k;
       });
       const camFrom = camera.position.clone();
       const camTo = new THREE.Vector3(target.x * 0.9, target.y, target.z + 0.9);
@@ -364,14 +354,19 @@ export default function Shelf3D(props: Props) {
       renderer.domElement.style.cursor = s ? "pointer" : "";
       live.current.onHover(s?.id ?? null);
     };
-    let down: { x: number; y: number } | null = null;
+    // 톡 친 것만 고른다: 쓸어내리기(스크롤 하듯)·오래 누르기·두 손가락은 무시
+    let down: { x: number; y: number; t: number; moved: number } | null = null;
     const onMove = (e: PointerEvent) => {
+      if (down) down.moved = Math.max(down.moved, Math.hypot(e.clientX - down.x, e.clientY - down.y));
       if (state === "shelf" && e.pointerType === "mouse") setHover(hit(e));
     };
-    const onDown = (e: PointerEvent) => (down = { x: e.clientX, y: e.clientY });
+    const onDown = (e: PointerEvent) => (down = e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: 0 } : null);
     const onUp = (e: PointerEvent) => {
-      if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 12) return;
+      const d = down;
       down = null;
+      if (!d || !e.isPrimary) return;
+      const moved = Math.max(d.moved, Math.hypot(e.clientX - d.x, e.clientY - d.y));
+      if (moved > TAP_PX || e.timeStamp - d.t > TAP_MS) return;
       if (state === "shelf") {
         const s = hit(e);
         if (s) {
@@ -386,6 +381,7 @@ export default function Shelf3D(props: Props) {
     cv.addEventListener("pointerdown", onDown);
     cv.addEventListener("pointerup", onUp);
     cv.addEventListener("pointerleave", onLeave);
+    cv.addEventListener("pointercancel", () => (down = null));
 
     // ---- 그리기 루프
     renderer.setAnimationLoop(() => {
