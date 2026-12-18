@@ -43,7 +43,7 @@ const TAG_TYPES: Record<string, ServiceType[]> = {
   "#가정갈등": ["youth_counseling_center"],
   "#미루기반복": ["youth_counseling_center"],
   "#또래갈등": ["youth_counseling_center"],
-  "#학업부담": ["youth_counseling_center", "out_of_school_youth_center"],
+  "#학업부담": ["youth_counseling_center"],
 };
 
 /** 아이 태그에 맞는 유형만. 맞는 게 없으면 전부. */

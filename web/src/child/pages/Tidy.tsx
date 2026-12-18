@@ -56,14 +56,19 @@ function Bin() {
   );
 }
 
-function PaperArt({ level, name }: { level: 0 | 1; name: string }) {
+// 아이가 그린 그림을 종이 위에 얹는다. multiply로 흰 바탕은 사라지고 주름 그림자가 선 위로 비친다.
+function Drawing({ src, style }: { src: string; style: CSSProperties }) {
+  return <img src={src} alt="" draggable={false} style={{ position: "absolute", objectFit: "contain", mixBlendMode: "multiply", pointerEvents: "none", transition: "all .25s ease", ...style }} />;
+}
+
+function PaperArt({ level, name, drawing }: { level: 0 | 1; name: string; drawing: string | null }) {
   const flat = level === 0;
   return (
     <div style={{ position: "absolute", left: flat ? 44.5 : 67.54, top: flat ? 37.5 : 65.14, width: flat ? 271 : 224.93, height: flat ? 325.188 : 269.906, filter: `drop-shadow(0 ${flat ? 16 : 13.28}px ${flat ? 24 : 19.92}px #24181059)`, transition: "all .25s ease" }}>
       {flat ? (
         <>
           <InsetImg src={paper} inset="4.17% 5%" bleed="-0.34% -0.42%" />
-          <InsetImg src={paperCloud} inset="26.64% 32% 56.25% 27.5%" bleed="-1.83% -0.93%" />
+          {drawing ? <Drawing src={drawing} style={{ inset: "10% 12% 47% 12%", width: "76%", height: "43%" }} /> : <InsetImg src={paperCloud} inset="26.64% 32% 56.25% 27.5%" bleed="-1.83% -0.93%" />}
           <p style={{ position: "absolute", inset: "55.42% 27.36% 35.67% 26.88%", margin: 0, textAlign: "center", fontWeight: 700, fontSize: 23.034, color: color.ink, whiteSpace: "nowrap" }}>{name} 먹구름</p>
         </>
       ) : (
@@ -72,7 +77,11 @@ function PaperArt({ level, name }: { level: 0 | 1; name: string }) {
           {FOLDS.map(([src, inset, bleed]) => (
             <InsetImg key={src} src={src} inset={inset} bleed={bleed} />
           ))}
-          <InsetImg src={crumple10} inset="26.64% 32% 56.25% 27.5%" bleed="-1.83% -0.93%" opacity={0.32} />
+          {drawing ? (
+            <Drawing src={drawing} style={{ left: "20%", top: "22%", width: "58%", height: "34%", opacity: 0.8, transform: "rotate(-7deg) skew(6deg, -3deg) scale(0.92)" }} />
+          ) : (
+            <InsetImg src={crumple10} inset="26.64% 32% 56.25% 27.5%" bleed="-1.83% -0.93%" opacity={0.32} />
+          )}
           <p style={{ position: "absolute", inset: "55.42% 27.33% 35.69% 26.88%", margin: 0, textAlign: "center", fontWeight: 700, fontSize: 19.118, color: color.ink, opacity: 0.32, whiteSpace: "nowrap" }}>{name} 먹구름</p>
         </>
       )}
@@ -237,7 +246,7 @@ export default function Tidy() {
             <h1 style={heading}>이제 휴지통으로 던져 봐</h1>
             <button
               ref={ballRef}
-              aria-label="구겨진 먹구름 종이. 끌어서 휴지통에 놓거나, 엔터를 누르면 휴지통에 버려요"
+              aria-label="구겨진 종이. 끌어서 휴지통에 놓거나, 엔터를 누르면 휴지통에 버려요"
               onPointerDown={dragDown}
               onPointerMove={dragMove}
               onPointerUp={dragUp}
@@ -251,6 +260,7 @@ export default function Tidy() {
               }}
             >
               <img src={ball} alt="" draggable={false} style={{ position: "absolute", left: 7.25 - 0.1771 * 135.5, top: 9.3 - 0.0984 * 162.594, width: 183.5, height: 210.594, maxWidth: "none", pointerEvents: "none" }} />
+              {session.drawing && <Drawing src={session.drawing} style={{ left: 38, top: 52, width: 78, height: 62, opacity: 0.6, transform: "rotate(24deg) skew(-12deg, 8deg)" }} />}
             </button>
             <div aria-label="휴지통" style={{ position: "absolute", left: 1053.12, top: 442.12, width: 101.76, height: 101.76, boxSizing: "border-box", borderRadius: 50.88, background: color.yellow, border: `2.12px solid ${color.yellow}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2.12, color: color.yellow, fontSize: 16.112, fontWeight: 400, transform: thrown ? "rotate(-8deg) scale(1.08)" : "none", transition: "transform .2s ease .3s" }}>
               <img src={trashHot} alt="" width={46.64} height={46.64} />
@@ -263,7 +273,7 @@ export default function Tidy() {
           <div style={{ position: "absolute", left: 120, top: 104, width: 1200, height: 770 }}>
             <h1 style={heading}>{pathname === "/tidy/crumple" ? "조금만 더 구겨 봐" : "손가락으로 종이를 마구 문질러서 구겨 봐"}</h1>
             <button
-              aria-label={`${name} 먹구름 종이. 엔터를 누를 때마다 구겨져요`}
+              aria-label={`${session.drawing ? "오늘 그린 그림" : `${name} 먹구름`} 종이. 엔터를 누를 때마다 구겨져요`}
               onPointerDown={rubDown}
               onPointerMove={rubMove}
               onPointerUp={rubUp}
@@ -271,7 +281,7 @@ export default function Tidy() {
               onKeyDown={onPaperKey}
               style={{ position: "absolute", left: 420, top: 121, width: 360, height: 400, borderRadius: 24, border: 0, background: "none", padding: 0, cursor: "pointer", touchAction: "none" }}
             >
-              <PaperArt level={pathname === "/tidy/crumple" ? 1 : 0} name={name} />
+              <PaperArt level={pathname === "/tidy/crumple" ? 1 : 0} name={name} drawing={session.drawing} />
             </button>
             <Bin />
             <div style={{ position: "absolute", left: 426, top: 595, display: "flex", gap: 12 }}>

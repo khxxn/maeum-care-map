@@ -48,10 +48,39 @@ export type GuardianSummary = {
   last_day: string | null;
   wrote_today: boolean;
   today_mood: string | null; // 아이가 고른 기분 버튼 이름
+  moods?: (string | null)[]; // 14일(오래된 날 → 오늘) 기분 버튼 이름
 };
 
 export async function guardianSummary(kidId: string): Promise<GuardianSummary> {
   const res = await fetch(`/api/guardian/${encodeURIComponent(kidId)}/summary`);
   if (!res.ok) throw new Error(`summary failed: ${res.status}`);
+  return res.json();
+}
+
+// 공공데이터 기관 추천(자격 필터 → 적합도 순). 배점은 docs/scoring.md.
+export type PlaceRec = {
+  id: string;
+  name: string;
+  type: string;
+  address: string;
+  phone: string | null;
+  lat: number;
+  lng: number;
+  distance_km: number;
+  fit: number;
+  need: number;
+  access: number;
+  avail: number;
+  tags: string[]; // 이 기관이 맞는 아이 태그
+  open_at_slot: boolean | null; // 반복 시간대에 운영? null=모름
+  eligibility: "eligible" | "unknown";
+  hours: string | null;
+  capacity: number | null;
+};
+
+/** query: tags 반복 + lat·lng·grade·house_type·income (URLSearchParams 문자열). */
+export async function guardianPlaces(kidId: string, query: string): Promise<PlaceRec[]> {
+  const res = await fetch(`/api/guardian/${encodeURIComponent(kidId)}/places?${query}`);
+  if (!res.ok) throw new Error(`places failed: ${res.status}`);
   return res.json();
 }

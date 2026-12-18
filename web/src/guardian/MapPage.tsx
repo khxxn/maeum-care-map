@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import welfareUrl from "../../../data/raw/seoul-child-youth-welfare.geojson?url";
+import type { PlaceRec } from "../shared/api";
 import { FIT_PIN } from "../shared/emergency";
-import { PLACES, TAG_LABEL, kidById } from "./data";
+import { MAP_MIN_COUNT, TAG_LABEL, kidById, serverTags } from "./data";
+import { usePlaces } from "./usePlaces";
 import { g } from "./theme";
 import { BackBar, Chevron, Phone, PhoneIcon, Pill } from "./ui";
 import WelfareMap from "./WelfareMap";
@@ -44,9 +46,16 @@ function PinCard({ f, onClose }: { f: WelfareFeature; onClose: () => void }) {
   );
 }
 
+/** 카드 알약: 맞는 태그 + 운영시간 + 정원. 공공데이터에 있는 것만. */
+export const placePills = (p: PlaceRec) => [
+  ...p.tags.map((t) => TAG_LABEL[t] ?? t),
+  p.open_at_slot === null ? "운영시간 확인" : p.open_at_slot ? "그 시간대 운영" : "그 시간대 운영 안 함",
+  ...(p.capacity ? [`정원 ${p.capacity}명`] : []),
+];
+
 const TAG_TONE = (t: string) => (t.startsWith("남은") ? { bg: g.greenSoft, fg: g.green } : t.includes("확인") ? { bg: g.slateSoft, fg: g.slate } : { bg: g.blueSoft, fg: g.blueText });
 
-// P5 추천 기관 지도(공공데이터). 지도는 가상 배경 위에 핀만 올린 mock. 수준 2 이상일 때만 들어온다.
+// P5 추천 기관 지도(공공데이터). 목록은 서버가 자격 필터 → 적합도(docs/scoring.md) 순으로 준다. 수준 2 이상일 때만 들어온다.
 export default function MapPage() {
   const { kidId } = useParams();
   const kid = kidById(kidId);
@@ -54,9 +63,10 @@ export default function MapPage() {
   const [failed, setFailed] = useState(false);
   // 아이 태그(보호자용 이름) → 서버 태그 → 먼저 켜 둘 기관 유형
   const [on, setOn] = useState<ReadonlySet<ServiceType>>(() =>
-    typesForTags((kid?.tags ?? []).map((t) => Object.keys(TAG_LABEL).find((k) => TAG_LABEL[k] === t.name) ?? t.name)),
+    typesForTags(kid ? serverTags(kid, MAP_MIN_COUNT) : []),
   );
   const [selected, setSelected] = useState<WelfareFeature | null>(null);
+  const recs = usePlaces(kid);
   useEffect(() => {
     fetch(welfareUrl)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
@@ -71,7 +81,8 @@ export default function MapPage() {
   const toggle = (t: ServiceType) => setOn((s) => { const n = new Set(s); if (n.has(t)) n.delete(t); else n.add(t); return n; });
   if (!kid) return <Navigate to="/guardian/home" replace />;
   if (kid.level < 2) return <Navigate to={`/guardian/child/${kid.id}`} replace />;
-  const places = [...PLACES].sort((a, b) => b.fit - a.fit);
+  const places = Array.isArray(recs) ? recs : [];
+  const labels = [...new Set(places.flatMap((p) => p.tags))].map((t) => `'${TAG_LABEL[t] ?? t}'`).join("·");
   return (
     <Phone style={{ paddingBottom: 24 }}>
       <BackBar to={`/guardian/child/${kid.id}`} title="추천 기관" sub={`${kid.name} · 서울 중구 필동`} right={<button onClick={() => document.getElementById("place-list")?.scrollIntoView({ behavior: "smooth" })} style={{ minHeight: 48, border: 0, background: "none", cursor: "pointer", padding: 0 }}><Pill bg="#fff" fg={g.ink}>☰ 목록</Pill></button>} />
@@ -102,7 +113,9 @@ export default function MapPage() {
             <h2 style={{ margin: 0, fontFamily: g.title, fontWeight: 400, fontSize: 20 }}>{kid.name}이에게 맞는 기관 {places.length}곳</h2>
             <span style={{ fontSize: 12, color: g.sub }}>적합도 순</span>
           </div>
-          <p style={{ margin: "6px 0 0", fontSize: 13, color: g.sub }}>'혼자 있는 시간'에 맞고 이용 자격이 되는 곳만 골랐어요.</p>
+          <p style={{ margin: "6px 0 0", fontSize: 13, color: g.sub }}>
+            {recs === null ? "기관을 찾는 중이에요…" : recs === "failed" ? "추천 목록을 불러오지 못했어요. 위 지도에서 직접 찾아 주세요." : places.length ? `${labels}에 맞고, 이용 자격이 안 되는 곳은 뺐어요.` : "지금 이야기에 맞는 기관이 근처에 없어요."}
+          </p>
         </div>
         {places.map((p, i) => {
           const top = i === 0;
@@ -110,23 +123,23 @@ export default function MapPage() {
           const fg = pin === "red" ? g.red : g.orange;
           return (
             <article key={p.id} style={{ background: "#fff", borderRadius: 20, padding: 16, border: top ? "1.5px solid #f6b9c0" : `1px solid ${g.line}` }}>
-              <Link to={`/guardian/place/${p.id}?kid=${kid.id}`} style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: g.ink, minHeight: 56 }}>
+              <Link to={`/guardian/place/${encodeURIComponent(p.id)}?kid=${kid.id}`} style={{ display: "flex", alignItems: "center", gap: 12, textDecoration: "none", color: g.ink, minHeight: 56 }}>
                 <span style={{ width: 56, height: 56, borderRadius: 14, background: pin === "red" ? g.redSoft : g.orangeSoft, color: fg, display: "grid", placeItems: "center", textAlign: "center", fontFamily: g.title, fontSize: 20, lineHeight: 1 }}>
                   {p.fit}%<small style={{ fontFamily: g.body, fontSize: 11 }}>적합도</small>
                 </span>
                 <span style={{ flex: 1 }}>
                   <b style={{ fontFamily: g.title, fontWeight: 400, fontSize: 16 }}>{p.name}</b>
-                  <span style={{ display: "block", fontSize: 13, color: g.sub }}>{p.kind} · {p.dist}</span>
+                  <span style={{ display: "block", fontSize: 13, color: g.sub }}>{typeInfo(p.type as ServiceType).label} · {distLabel(p.distance_km * 1000)}</span>
                 </span>
                 <Chevron />
               </Link>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", margin: "12px 0" }}>
-                {p.tags.map((t) => <Pill key={t} bg={TAG_TONE(t).bg} fg={TAG_TONE(t).fg}>{t}</Pill>)}
+                {placePills(p).map((t) => <Pill key={t} bg={TAG_TONE(t).bg} fg={TAG_TONE(t).fg}>{t}</Pill>)}
               </div>
               {top && (
                 <div style={{ display: "flex", gap: 8 }}>
-                  <a href={`tel:${p.tel}`} style={{ flex: 1, minHeight: 48, borderRadius: 14, background: g.blue, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textDecoration: "none", fontFamily: g.title, fontSize: 16 }}><PhoneIcon /> 전화하기</a>
-                  <a href={`https://map.kakao.com/?q=${encodeURIComponent(p.name)}`} target="_blank" rel="noreferrer" style={{ flex: 1, minHeight: 48, borderRadius: 14, background: g.blueSoft, color: g.blueText, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", fontFamily: g.title, fontSize: 16 }}>➤ 길찾기</a>
+                  {p.phone && <a href={`tel:${p.phone}`} style={{ flex: 1, minHeight: 48, borderRadius: 14, background: g.blue, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textDecoration: "none", fontFamily: g.title, fontSize: 16 }}><PhoneIcon /> 전화하기</a>}
+                  <a href={`https://map.kakao.com/?q=${encodeURIComponent(p.address)}`} target="_blank" rel="noreferrer" style={{ flex: 1, minHeight: 48, borderRadius: 14, background: g.blueSoft, color: g.blueText, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", fontFamily: g.title, fontSize: 16 }}>➤ 길찾기</a>
                 </div>
               )}
             </article>

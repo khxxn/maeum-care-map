@@ -11,18 +11,23 @@ const LEVEL_PILL = {
   3: { text: "즉시 조치", bg: g.redSoft, fg: g.red },
 } as const;
 
+// 14칸 = 오늘 포함 최근 14일(서버 요약 moods와 같은 창)
+const days = () => Array.from({ length: 14 }, (_, i) => new Date(Date.now() - (13 - i) * 86400000));
+const md = (d: Date) => `${d.getMonth() + 1}.${d.getDate()}`;
+
 function MoodGrid({ moods }: { moods: Mood[] }) {
+  const ds = days();
   return (
     <Card>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
         <H>최근 14일 기분</H>
-        <span style={{ fontSize: 13, color: g.sub }}>12.5 - 12.18</span>
+        <span style={{ fontSize: 13, color: g.sub }}>{md(ds[0])} - {md(ds[13])}</span>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", rowGap: 8, marginTop: 16 }}>
         {moods.map((m, i) => (
           <div key={i} style={{ textAlign: "center" }}>
             <div title={MOOD_NAME[m]} style={{ margin: "0 auto", width: 36, height: 36, borderRadius: 18, display: "grid", placeItems: "center", background: MOOD_TONE[m].bg, color: MOOD_TONE[m].fg, fontFamily: g.title, fontSize: 14, outline: i === 13 ? `2px solid ${g.blue}` : "none", outlineOffset: 2 }}>{m}</div>
-            <div style={{ fontSize: 11, color: g.sub, marginTop: 2 }}>{i + 5}</div>
+            <div style={{ fontSize: 11, color: g.sub, marginTop: 2 }}>{ds[i].getDate()}</div>
           </div>
         ))}
       </div>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { KIDS, PLACES, applySummary, kidById } from "./data";
+import { KIDS, applySummary, kidById, serverTags } from "./data";
 import { GUARDIAN_ROUTES } from "./routes";
 import { FIT_PIN } from "../shared/emergency";
 
@@ -9,13 +9,7 @@ describe("보호자 앱(mock)", () => {
     const paths = GUARDIAN_ROUTES.map((r) => r.path);
     expect(new Set(paths).size).toBe(paths.length);
   });
-  it("적합도는 배점(60+25+15)과 같고 핀 색 기준을 따른다", () => {
-    for (const p of PLACES) {
-      expect(p.need + p.access + p.avail).toBe(p.fit);
-      expect(p.need).toBeLessThanOrEqual(60);
-      expect(p.access).toBeLessThanOrEqual(25);
-      expect(p.avail).toBeLessThanOrEqual(15);
-    }
+  it("핀 색 기준을 따른다", () => {
     expect([90, 89, 70, 69, 50, 49].map(FIT_PIN)).toEqual(["red", "orange", "orange", "yellow", "yellow", null]);
   });
   it("자녀 데이터에 원문 필드가 없다", () => {
@@ -38,6 +32,18 @@ describe("아이 앱 기록 반영", () => {
     applySummary("jimin", { level: 0, tags: [] });
     expect(kid.level).toBe(1);
     expect(kid.today.time).toBe("오후 4시"); // mock 값으로 돌아간다
+  });
+  it("서버 기록이 있으면 요약 문장·첫마디·기분 줄을 다시 만든다", () => {
+    const moods = Array<string | null>(14).fill(null);
+    moods[13] = "슬퍼";
+    applySummary("jimin", { level: 2, tags: [{ tag: "#혼자있음", count: 3 }], moods });
+    const kid = kidById("jimin")!;
+    expect(kid.summary).toContain("'혼자 있는 시간' 이야기가 3번");
+    expect(kid.openers[0]).toBe("오늘 학교 끝나고 뭐 했어?");
+    expect(kid.moods[13]).toBe("나");
+    expect(serverTags(kid)).toContain("#혼자있음");
+    applySummary("jimin", { level: 0, tags: [] });
+    expect(kid.summary).toContain("대부분 '좋음'"); // 기록이 없으면 mock 문장
   });
 });
 

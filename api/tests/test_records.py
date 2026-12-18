@@ -29,7 +29,14 @@ def test_three_times_is_level_2_and_kids_are_separate():
     for _ in range(3):
         _write()
     assert client.get("/guardian/seojun/summary").json()["level"] == 2
-    empty = {"level": 0, "tags": [], "last_day": None, "wrote_today": False, "today_mood": None}
+    empty = {
+        "level": 0,
+        "tags": [],
+        "last_day": None,
+        "wrote_today": False,
+        "today_mood": None,
+        "moods": [None] * 14,
+    }
     assert client.get("/guardian/jimin/summary").json() == empty
 
 
