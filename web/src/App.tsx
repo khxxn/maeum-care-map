@@ -1,18 +1,14 @@
-import { useState } from "react";
-import ChildDiary from "./child/ChildDiary";
-import GuardianMap from "./guardian/GuardianMap";
-
-type View = "child" | "guardian";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import ChildRoutes from "./child/routes";
+import GuardianRoutes from "./guardian/routes";
 
 export default function App() {
-  const [view, setView] = useState<View>("child");
   return (
-    <main style={{ fontFamily: "sans-serif", padding: 16 }}>
-      <nav style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        <button onClick={() => setView("child")}>아동</button>
-        <button onClick={() => setView("guardian")}>보호자</button>
-      </nav>
-      {view === "child" ? <ChildDiary /> : <GuardianMap />}
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/guardian/*" element={<GuardianRoutes />} />
+        <Route path="/*" element={<ChildRoutes />} />
+      </Routes>
+    </BrowserRouter>
   );
 }

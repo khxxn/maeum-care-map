@@ -13,5 +13,9 @@
     "time_slot": "weekend_noon",
     "drawing": {"people_count": 1, "food_present": true},
     "empathy_reply": "혼자 밥 먹을 때 조금 쓸쓸했구나. 그 마음 알려줘서 고마워."
+  },
+  "drawing": {
+    "_note": "mock Vision: 어떤 그림이든 이 특징을 돌려준다",
+    "drawing": {"main_colors": ["#5ba4d9"], "dark_ratio": "low", "people_count": 1, "alone_figure": true, "place": "집"}
   }
 }
