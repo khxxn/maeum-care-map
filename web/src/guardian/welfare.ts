@@ -36,6 +36,22 @@ export const TYPES: { type: ServiceType; label: string; color: string }[] = [
 ];
 export const typeInfo = (t: ServiceType) => TYPES.find((x) => x.type === t)!;
 
+// 상황 태그(docs/tags.md 'MVP 안내') → 먼저 켜 둘 기관 유형
+const TAG_TYPES: Record<string, ServiceType[]> = {
+  "#혼자있음": ["child_care_center", "kiwoom_center"],
+  "#혼자식사": ["child_meal_application"],
+  "#가정갈등": ["youth_counseling_center"],
+  "#미루기반복": ["youth_counseling_center"],
+  "#또래갈등": ["youth_counseling_center"],
+  "#학업부담": ["youth_counseling_center", "out_of_school_youth_center"],
+};
+
+/** 아이 태그에 맞는 유형만. 맞는 게 없으면 전부. */
+export function typesForTags(tags: string[]): Set<ServiceType> {
+  const s = new Set(tags.flatMap((t) => TAG_TYPES[t] ?? []));
+  return s.size ? s : new Set(TYPES.map((t) => t.type));
+}
+
 export const PILDONG: [number, number] = [37.5606, 126.9966]; // [위도, 경도] 서울 중구 필동 중심
 
 /** 켜 둔 유형 중 하나라도 있는 핀만. */

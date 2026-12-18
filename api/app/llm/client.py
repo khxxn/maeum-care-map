@@ -13,6 +13,7 @@ from google import genai
 from google.genai import types
 
 from app.config import SEED_DIR, settings
+from app.domain.tags import keyword_tags
 from app.llm.schema import DiaryAnalysis, DrawingFeatures, TalkReply, drop_ungrounded
 
 log = logging.getLogger(__name__)
@@ -152,7 +153,12 @@ def analyze(text: str, image_b64: str | None = None, diary_id: str | None = None
     try:
         raw = _mock(diary_id) if settings.llm_mode == "mock" else _live(text, image_b64)
         if raw is None:
-            return FALLBACK
+            return _fallback(text)
         return drop_ungrounded(DiaryAnalysis.model_validate(raw), text)
     except Exception:
-        return FALLBACK
+        return _fallback(text)
+
+
+def _fallback(text: str) -> DiaryAnalysis:
+    """AI 결과가 없을 때: 기본 공감 문구 + 원문에 그대로 있는 근거 표현으로만 태그."""
+    return FALLBACK.model_copy(update={"tags": keyword_tags(text)})

@@ -22,7 +22,7 @@ export default function WelfareMap({ features, on, selectedId, onSelect }: Props
   });
 
   useEffect(() => {
-    const m = L.map(host.current!, { preferCanvas: true, zoomControl: false, attributionControl: true }).setView(PILDONG, 14);
+    const m = L.map(host.current!, { preferCanvas: true, zoomControl: false, attributionControl: true }).setView(PILDONG, 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(m);
     for (const r of [1000, 2000]) L.circle(PILDONG, { radius: r, color: g.blue, weight: 1.5, dashArray: "6 6", fill: false, interactive: false }).addTo(m);
     L.circleMarker(PILDONG, { radius: 8, color: "#fff", weight: 3, fillColor: g.blue, fillOpacity: 1, interactive: false })
@@ -49,7 +49,7 @@ export default function WelfareMap({ features, on, selectedId, onSelect }: Props
     }
   }, [features, on, selectedId]);
 
-  const recenter = () => map.current?.setView(PILDONG, 14);
+  const recenter = () => map.current?.setView(PILDONG, 13);
 
   return (
     <>

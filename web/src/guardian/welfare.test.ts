@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PILDONG, distLabel, distM, hoursLabel, pinType, visibleFeatures, type ServiceType, type WelfareFeature } from "./welfare";
+import { PILDONG, distLabel, distM, hoursLabel, pinType, typesForTags, visibleFeatures, type ServiceType, type WelfareFeature } from "./welfare";
 
 const pin = (id: string, types: ServiceType[]): WelfareFeature => ({
   id,
@@ -22,5 +22,12 @@ describe("복지자원 지도", () => {
     expect(distLabel(1430)).toBe("1.4km");
     expect(hoursLabel({ type: "kiwoom_center", name: "", address: "", phone: null, weekday_open: "0900", weekday_close: "2000" })).toBe("평일 09:00~20:00");
     expect(hoursLabel({ type: "child_care_center", name: "", address: "", phone: null, weekday_open: "10:00", weekday_close: "21:00" })).toBe("평일 10:00~21:00");
+  });
+});
+
+describe("태그 → 먼저 켤 기관 유형", () => {
+  it("혼자있음·혼자식사면 아동센터·키움·급식 신청처만, 모르는 태그면 전부", () => {
+    expect([...typesForTags(["#혼자있음", "#혼자식사"])].sort()).toEqual(["child_care_center", "child_meal_application", "kiwoom_center"]);
+    expect(typesForTags(["모름"]).size).toBe(5);
   });
 });

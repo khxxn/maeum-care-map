@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import welfareUrl from "../../../data/raw/seoul-child-youth-welfare.geojson?url";
 import { FIT_PIN } from "../shared/emergency";
-import { PLACES, kidById } from "./data";
+import { PLACES, TAG_LABEL, kidById } from "./data";
 import { g } from "./theme";
 import { BackBar, Chevron, Phone, PhoneIcon, Pill } from "./ui";
 import WelfareMap from "./WelfareMap";
-import { PILDONG, TYPES, distLabel, distM, hoursLabel, latLng, typeInfo, type ServiceType, type WelfareFeature } from "./welfare";
+import { PILDONG, TYPES, distLabel, distM, hoursLabel, latLng, typeInfo, typesForTags, type ServiceType, type WelfareFeature } from "./welfare";
 
 /** 지도 핀을 누르면 뜨는 카드. 한 건물에 서비스가 여럿이면 다 보여 준다. */
 function PinCard({ f, onClose }: { f: WelfareFeature; onClose: () => void }) {
@@ -52,7 +52,10 @@ export default function MapPage() {
   const kid = kidById(kidId);
   const [features, setFeatures] = useState<WelfareFeature[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [on, setOn] = useState<ReadonlySet<ServiceType>>(() => new Set(TYPES.map((t) => t.type)));
+  // 아이 태그(보호자용 이름) → 서버 태그 → 먼저 켜 둘 기관 유형
+  const [on, setOn] = useState<ReadonlySet<ServiceType>>(() =>
+    typesForTags((kid?.tags ?? []).map((t) => Object.keys(TAG_LABEL).find((k) => TAG_LABEL[k] === t.name) ?? t.name)),
+  );
   const [selected, setSelected] = useState<WelfareFeature | null>(null);
   useEffect(() => {
     fetch(welfareUrl)
