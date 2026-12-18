@@ -19,6 +19,8 @@ import { theme } from "../theme";
 const { color } = theme;
 const MOODS = ["심심함", "외로움", "속상함", "화남", "걱정", "무서움", "피곤함"];
 const TOTAL = 4;
+// API가 죽어도 나가는 기본 공감 문구. 백엔드 app/llm/client.py FALLBACK_REPLY와 같은 문장
+const FALLBACK_REPLY = "오늘 이야기를 들려줘서 고마워. 그 기분, 같이 구겨서 버려 볼까?";
 
 const bubble = (child: boolean) => ({
   background: child ? color.yellow : color.surface,
@@ -130,9 +132,9 @@ export default function Talk() {
               {status === "loading" && <p style={{ ...bubble(false), margin: 0, opacity: 0.7 }}>…</p>}
               {status === "error" && (
                 <div style={{ ...bubble(false), display: "flex", alignItems: "center", gap: 12 }}>
-                  포근이가 잠깐 쉬고 있어.
+                  {FALLBACK_REPLY}
                   <Button onClick={() => { setStatus("loading"); void request(turns); }} style={{ minWidth: 0, minHeight: 48, padding: "6px 20px", fontSize: 19.2 }}>
-                    다시 시도
+                    다시 이야기하기
                   </Button>
                 </div>
               )}
@@ -193,7 +195,7 @@ export default function Talk() {
               </span>
             </div>
 
-            {done ? (
+            {done || status === "error" ? (
               <Button onClick={() => navigate("/tidy")} style={{ alignSelf: "flex-start", minWidth: 0, padding: "10px 24px" }}>
                 끝내고 먹구름 종이 만들기
               </Button>

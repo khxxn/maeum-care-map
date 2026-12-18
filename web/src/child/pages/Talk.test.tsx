@@ -2,6 +2,7 @@
 import { fireEvent, render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { talk } from "../../shared/api";
 import { saveDrawing } from "../session";
 import Help from "./Help";
 import Talk from "./Talk";
@@ -41,5 +42,18 @@ describe("포근이 이야기 화면", () => {
     await new Promise((r) => setTimeout(r, 80));
     expect(queryByText("지금 마음이 많이 힘들어 보여")).not.toBeNull();
     expect(queryByText("그리기 화면")).toBeNull();
+  });
+
+  it("API가 실패하면 기본 공감 문구를 보여 주고 먹구름 종이로 넘어갈 수 있다", async () => {
+    Element.prototype.scrollIntoView = vi.fn() as unknown as Element["scrollIntoView"];
+    vi.mocked(talk).mockRejectedValueOnce(new Error("503"));
+    saveDrawing("data:image/png;base64,AA");
+    const { findByText } = render(
+      <MemoryRouter>
+        <Talk />
+      </MemoryRouter>,
+    );
+    await findByText("오늘 이야기를 들려줘서 고마워. 그 기분, 같이 구겨서 버려 볼까?");
+    await findByText("끝내고 먹구름 종이 만들기");
   });
 });
