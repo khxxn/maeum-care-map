@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { talk, type Turn } from "../../shared/api";
+import { analyzeDiary, talk, type Turn } from "../../shared/api";
 import { detectRisk } from "../../shared/risk";
 import iconBack from "../assets/icon-back.svg";
 import iconMic from "../assets/icon-mic.svg";
@@ -56,6 +56,11 @@ export default function Talk() {
           setStep(out.step);
           setDone(out.done);
           setStatus("ready");
+          if (out.done && session.kidId) {
+            // 아이 답만 보내 태그·시간대를 남긴다(원문은 서버에 저장되지 않음). 실패해도 아이 화면은 그대로
+            const answers = base.filter((t) => t.role === "child").map((t) => t.text).join("\n");
+            void analyzeDiary(answers, { imageB64: image ?? undefined, kidId: session.kidId, mood: session.mood ?? undefined }).catch(() => {});
+          }
         })
         .catch(() => setStatus("error")),
     [image, navigate],

@@ -16,7 +16,7 @@ export default function MapPage() {
   const places = [...PLACES].sort((a, b) => b.fit - a.fit);
   return (
     <Phone style={{ paddingBottom: 24 }}>
-      <BackBar to={`/guardian/child/${kid.id}`} title="추천 기관" sub={`${kid.name} · 서울 중구 필동`} right={<Pill bg="#fff" fg={g.ink}>☰ 목록</Pill>} />
+      <BackBar to={`/guardian/child/${kid.id}`} title="추천 기관" sub={`${kid.name} · 서울 중구 필동`} right={<button onClick={() => document.getElementById("place-list")?.scrollIntoView({ behavior: "smooth" })} style={{ minHeight: 48, border: 0, background: "none", cursor: "pointer", padding: 0 }}><Pill bg="#fff" fg={g.ink}>☰ 목록</Pill></button>} />
       <div role="img" aria-label="필동 중심 1km·2km 반경 지도" style={{ position: "relative", height: 340, margin: "0 0 -24px", background: "#e9edf0", overflow: "hidden" }}>
         <div style={{ position: "absolute", right: -30, top: 40, width: 160, height: 120, background: "#d5e8d4", borderRadius: 24 }} />
         {[20, 55, 85].map((y) => <div key={y} style={{ position: "absolute", left: 0, right: 0, top: `${y}%`, height: 16, background: "#fff" }} />)}
@@ -38,7 +38,7 @@ export default function MapPage() {
         </div>
         <div style={{ position: "absolute", left: 20, bottom: 6, fontSize: 10, color: g.sub }}>출처: 공공데이터포털 전국지역아동센터표준데이터 · 2026.06.30 기준</div>
       </div>
-      <section style={{ position: "relative", background: g.bg, borderRadius: "24px 24px 0 0", padding: "24px 20px 0", display: "flex", flexDirection: "column", gap: 16 }}>
+      <section id="place-list" style={{ position: "relative", background: g.bg, borderRadius: "24px 24px 0 0", padding: "24px 20px 0", display: "flex", flexDirection: "column", gap: 16 }}>
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
             <h2 style={{ margin: 0, fontFamily: g.title, fontWeight: 400, fontSize: 20 }}>{kid.name}이에게 맞는 기관 {places.length}곳</h2>

@@ -28,12 +28,30 @@ export async function talk(history: Turn[], imageB64?: string): Promise<TalkOut>
   return res.json();
 }
 
-export async function analyzeDiary(text: string, diaryId?: string): Promise<DiaryOut> {
+export async function analyzeDiary(
+  text: string,
+  opts: { diaryId?: string; imageB64?: string; kidId?: string; mood?: string } = {},
+): Promise<DiaryOut> {
   const res = await fetch("/api/diary/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, diary_id: diaryId }),
+    body: JSON.stringify({ text, diary_id: opts.diaryId, image_b64: opts.imageB64, kid_id: opts.kidId, mood: opts.mood }),
   });
   if (!res.ok) throw new Error(`analyze failed: ${res.status}`);
+  return res.json();
+}
+
+// 보호자 요약: 14일 태그 횟수와 신호 수준(0~2). 원문 없음.
+export type GuardianSummary = {
+  level: number;
+  tags: { tag: string; count: number }[];
+  last_day: string | null;
+  wrote_today: boolean;
+  today_mood: string | null; // 아이가 고른 기분 버튼 이름
+};
+
+export async function guardianSummary(kidId: string): Promise<GuardianSummary> {
+  const res = await fetch(`/api/guardian/${encodeURIComponent(kidId)}/summary`);
+  if (!res.ok) throw new Error(`summary failed: ${res.status}`);
   return res.json();
 }

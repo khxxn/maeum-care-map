@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Card, Phone } from "./ui";
 import { g } from "./theme";
 
@@ -32,7 +32,7 @@ export default function GuardianLogin() {
         </Card>
         <div style={{ flex: 1 }} />
         <button type="submit" style={{ height: 52, border: 0, borderRadius: 16, background: g.blue, color: "#fff", fontFamily: g.title, fontSize: 17, cursor: "pointer" }}>로그인</button>
-        <p style={{ margin: "24px 0 0", textAlign: "center", fontFamily: g.title, fontSize: 17, color: g.blueText }}>처음이에요 · 회원가입</p>
+        <Link to="/guardian/onboarding/1" style={{ margin: "12px 0 0", minHeight: 48, display: "grid", placeItems: "center", fontFamily: g.title, fontSize: 17, color: g.blueText, textDecoration: "none" }}>처음이에요 · 회원가입</Link>
       </form>
     </Phone>
   );

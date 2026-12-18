@@ -1,4 +1,7 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import { getGuardianCode, linkedKids } from "../shared/link";
+import { CopyButton } from "./CopyButton";
 import { KIDS, MOOD_NAME, type Kid } from "./data";
 import { g } from "./theme";
 import { Avatar, Chevron, Phone, Pill, PrivacyNote } from "./ui";
@@ -40,7 +43,8 @@ function KidCard({ kid }: { kid: Kid }) {
 
 // P2-1 홈·자녀 목록. 자녀가 없으면(P2-2) 연결 안내만.
 export default function Home() {
-  const kids = KIDS;
+  const [ids] = useState(linkedKids);
+  const kids = KIDS.filter((k) => ids.includes(k.id));
   const focus = kids.find((k) => k.level >= 2);
   return (
     <Phone style={{ padding: "48px 20px 24px", boxSizing: "border-box", minHeight: "100vh", display: "flex", flexDirection: "column", gap: 16 }}>
@@ -62,13 +66,21 @@ export default function Home() {
         </Link>
       )}
 
-      <h2 style={{ margin: "8px 0 0", fontFamily: g.title, fontWeight: 400, fontSize: 18 }}>자녀 {kids.length}명</h2>
       {kids.length === 0 ? (
-        <p style={{ color: g.sub, fontSize: 14 }}>아직 연결된 자녀가 없어요. 아이 앱의 코드를 받아 연결해 주세요.</p>
+        <section style={{ background: g.card, borderRadius: 24, boxShadow: g.shadow, padding: 32, textAlign: "center" }}>
+          <div aria-hidden style={{ width: 64, height: 64, borderRadius: 32, background: g.blueSoft, color: g.blue, display: "grid", placeItems: "center", margin: "0 auto 16px", fontSize: 28 }}>🔗</div>
+          <h2 style={{ margin: 0, fontFamily: g.title, fontWeight: 400, fontSize: 18 }}>아직 연결된 아이가 없어요</h2>
+          <p style={{ margin: "12px 0 20px", color: g.sub, fontSize: 15, lineHeight: "24px" }}>아이 기기의 마음일기 앱에서 아래 코드를 입력하면 아이의 마음 신호를 볼 수 있어요.</p>
+          <div style={{ margin: "0 0 16px", fontFamily: g.title, fontSize: 36 }}>{getGuardianCode()}</div>
+          <CopyButton text={getGuardianCode()} />
+        </section>
       ) : (
-        kids.map((k) => <KidCard key={k.id} kid={k} />)
+        <>
+          <h2 style={{ margin: "8px 0 0", fontFamily: g.title, fontWeight: 400, fontSize: 18 }}>자녀 {kids.length}명</h2>
+          {kids.map((k) => <KidCard key={k.id} kid={k} />)}
+          <Link to="/guardian/links" style={{ background: g.blueSoft, color: g.blueText, borderRadius: 16, minHeight: 52, display: "grid", placeItems: "center", fontFamily: g.title, fontSize: 17, textDecoration: "none" }}>+ 자녀 연결하기</Link>
+        </>
       )}
-      <div style={{ background: g.blueSoft, color: g.blueText, borderRadius: 16, minHeight: 52, display: "grid", placeItems: "center", fontFamily: g.title, fontSize: 17 }}>+ 자녀 연결하기</div>
 
       <div style={{ flex: 1 }} />
       <PrivacyNote>아이의 글과 그림은 보이지 않아요. 자주 나온 이야기만 보여요.</PrivacyNote>
