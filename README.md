@@ -16,9 +16,8 @@ make eval     # 골든셋 평가
 Windows에서 `make`가 없으면 `uv run --no-project python scripts/check.py` 로 검사.
 
 ## 바이브코딩 (Claude Code)
-1. GitHub에 이슈 생성 (제목 `feat: 위험 발화 안내`)
-2. `claude` 실행 → `/issue 12`
-3. 끝나면 `/pr` → develop 대상 PR → squash merge
-4. `/clear` 하고 다음 이슈
+1. `claude` 실행 → `/feat 위험 발화 안내` (Claude가 develop에서 `feat/짧은-이름` 브랜치까지 만들어 줌) → 계획 확인 후 구현
+2. `/pr` → 제안된 메시지로 직접 `git commit`·`git push` → GitHub에서 develop 대상 PR → squash merge
+3. `/clear` 하고 다음 작업
 
 규칙은 [AGENTS.md](AGENTS.md), 스펙은 [docs/](docs/).
