@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from app import store
 from app.domain.risk import EMERGENCY_CONTACTS, detect_risk
 from app.llm.client import analyze, talk
 
@@ -13,6 +14,9 @@ class DiaryIn(BaseModel):
     text: str
     image_b64: str | None = None
     diary_id: str | None = None  # mock fixture 키
+    kid_id: str | None = None  # 있으면 분석 결과(태그·시간대만)를 시연 기록에 남긴다
+    # 아이가 고른 기분 버튼 이름만 받는다(자유 글은 422)
+    mood: Literal["좋아", "그냥 그래", "슬퍼", "화나", "걱정돼"] | None = None
 
 
 class DiaryOut(BaseModel):
@@ -32,6 +36,8 @@ def analyze_diary(body: DiaryIn) -> DiaryOut:
             empathy_reply="이야기해 줘서 정말 고마워. 지금 도와줄 수 있는 어른들이 있어.",
         )
     result = analyze(body.text, body.image_b64, body.diary_id)
+    if body.kid_id:
+        store.save(body.kid_id, list(result.tags), result.time_slot, mood=body.mood)
     return DiaryOut(risk=False, empathy_reply=result.empathy_reply, tags=list(result.tags))
 
 

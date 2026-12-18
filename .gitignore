@@ -1,4 +1,5 @@
 .env
+data/demo_records.jsonl
 __pycache__/
 .venv/
 .pytest_cache/

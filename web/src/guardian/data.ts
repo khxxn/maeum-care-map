@@ -49,6 +49,46 @@ export const KIDS: Kid[] = [
 
 export const kidById = (id: string | undefined) => KIDS.find((k) => k.id === id);
 
+// 서버 태그(docs/tags.md) → 보호자에게 보이는 말. 진단·낙인 표현 없이.
+export const TAG_LABEL: Record<string, string> = {
+  "#혼자있음": "혼자 있는 시간",
+  "#혼자식사": "혼자 먹는 밥",
+  "#가정갈등": "집에서 속상한 일",
+  "#미루기반복": "자꾸 미루게 되는 일",
+  "#또래갈등": "친구 관계",
+  "#학업부담": "학교와 공부",
+};
+
+// 아이 앱 기분 버튼 → 보호자 기분 칸. "그냥 그래"는 나쁜 쪽으로 세지 않는다
+const MOOD_FROM_CHILD: Record<string, Mood> = { 좋아: "좋", "그냥 그래": "좋", 슬퍼: "나", 화나: "나", 걱정돼: "걱" };
+
+const BASE = new Map(KIDS.map((k) => [k.id, { level: k.level, tags: k.tags, homeNote: k.homeNote, today: k.today }]));
+
+/**
+ * 아이 앱에서 쌓인 시연 기록(서버 요약)을 mock 자녀에 더한다. 여러 번 불러도 mock 값에서 다시 계산한다.
+ * shortcut: mock과 실제 기록을 섞는다. 보호자 API가 다 생기면 KIDS를 서버 응답으로 바꾼다.
+ */
+export function applySummary(
+  kidId: string,
+  s: { level: number; tags: { tag: string; count: number }[]; wrote_today?: boolean; today_mood?: string | null },
+) {
+  const kid = kidById(kidId);
+  const base = BASE.get(kidId);
+  if (!kid || !base) return;
+  const tags = base.tags.map((t) => ({ ...t }));
+  for (const { tag, count } of s.tags) {
+    const name = TAG_LABEL[tag] ?? tag;
+    const hit = tags.find((t) => t.name === name);
+    if (hit) hit.count += count;
+    else tags.push({ name, count });
+  }
+  tags.sort((a, b) => b.count - a.count);
+  kid.tags = tags;
+  kid.level = Math.max(base.level, Math.min(s.level, 2)) as Level; // 수준 3(위험)은 이 경로로 오지 않는다
+  kid.today = s.wrote_today ? { mood: MOOD_FROM_CHILD[s.today_mood ?? ""] ?? "-", time: "방금 전" } : base.today;
+  kid.homeNote = base.homeNote ?? (kid.level >= 2 ? `'${tags[0].name}' 이야기가 2주 동안 ${tags[0].count}번 나왔어요.` : undefined);
+}
+
 export type Place = {
   id: string;
   name: string;

@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { KIDS, PLACES } from "./data";
+import { KIDS, PLACES, applySummary, kidById } from "./data";
 import { GUARDIAN_ROUTES } from "./routes";
 import { FIT_PIN } from "../shared/emergency";
 
@@ -20,5 +21,40 @@ describe("보호자 앱(mock)", () => {
   it("자녀 데이터에 원문 필드가 없다", () => {
     const allowed = ["id", "name", "grade", "level", "today", "moods", "tags", "summary", "openers", "homeNote"];
     for (const k of KIDS) expect(Object.keys(k).every((key) => allowed.includes(key))).toBe(true);
+  });
+});
+
+describe("아이 앱 기록 반영", () => {
+  it("서버 태그 횟수를 더하고 3회 이상이면 수준 2, 여러 번 불러도 두 번 더하지 않는다", () => {
+    const s = { level: 2, tags: [{ tag: "#혼자있음", count: 3 }] };
+    applySummary("jimin", s);
+    applySummary("jimin", s);
+    const kid = kidById("jimin")!;
+    expect(kid.level).toBe(2);
+    expect(kid.tags[0]).toEqual({ name: "혼자 있는 시간", count: 3 });
+    expect(kid.homeNote).toContain("혼자 있는 시간");
+    applySummary("jimin", { level: 1, tags: [], wrote_today: true, today_mood: "걱정돼" });
+    expect(kid.today).toEqual({ mood: "걱", time: "방금 전" });
+    applySummary("jimin", { level: 0, tags: [] });
+    expect(kid.level).toBe(1);
+    expect(kid.today.time).toBe("오후 4시"); // mock 값으로 돌아간다
+  });
+});
+
+describe("자녀 연결(mock)", () => {
+  it("기본은 둘 다 연결, 해제하면 빠지고 코드로 다시 연결된다", async () => {
+    const { linkedKids, unlinkKid, linkByCode, isValidCode, getGuardianCode, regenerateCode } = await import("../shared/link");
+    localStorage.clear();
+    expect(linkedKids()).toEqual(["jimin", "seojun"]);
+    unlinkKid("seojun");
+    expect(linkedKids()).toEqual(["jimin"]);
+    expect(isValidCode("nope")).toBe(false);
+    expect(linkByCode(getGuardianCode())).toBe("seojun"); // 보호자 코드는 아직 안 이어진 자녀를 잇는다
+    expect(linkedKids()).toEqual(["jimin", "seojun"]);
+    expect(linkByCode("maeum-0001")).toBe("jimin");
+    const old = getGuardianCode();
+    expect(regenerateCode()).not.toBe("");
+    expect(isValidCode(getGuardianCode())).toBe(true);
+    expect(old).toBeTruthy();
   });
 });

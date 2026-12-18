@@ -2,12 +2,13 @@
 import { fireEvent, render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { talk } from "../../shared/api";
-import { saveDrawing } from "../session";
+import { analyzeDiary, talk } from "../../shared/api";
+import { saveDrawing, session } from "../session";
 import Help from "./Help";
 import Talk from "./Talk";
 
 vi.mock("../../shared/api", () => ({
+  analyzeDiary: vi.fn(async () => ({})),
   talk: vi.fn(async () => ({ risk: false, emergency_contacts: [], message: "그림에 뭘 그렸는지 말해 줄래?", done: false, step: 0 })),
 }));
 
@@ -55,5 +56,20 @@ describe("포근이 이야기 화면", () => {
     );
     await findByText("오늘 이야기를 들려줘서 고마워. 그 기분, 같이 구겨서 버려 볼까?");
     await findByText("끝내고 먹구름 종이 만들기");
+  });
+
+  it("대화가 끝나면 로그인한 자녀 id로 기록을 남긴다", async () => {
+    Element.prototype.scrollIntoView = vi.fn() as unknown as Element["scrollIntoView"];
+    vi.mocked(talk).mockResolvedValueOnce({ risk: false, emergency_contacts: [], message: "고마워", done: true, step: 4 });
+    session.kidId = "seojun";
+    saveDrawing("data:image/png;base64,AA");
+    const { findByText } = render(
+      <MemoryRouter>
+        <Talk />
+      </MemoryRouter>,
+    );
+    await findByText("고마워");
+    expect(analyzeDiary).toHaveBeenCalledWith("", { imageB64: "data:image/png;base64,AA", kidId: "seojun", mood: undefined });
+    session.kidId = null;
   });
 });
